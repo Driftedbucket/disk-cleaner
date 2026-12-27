@@ -33,6 +33,9 @@ function mayEnter(parent, name) {
   return parent !== path.parse(parent).root || !(SYSTEM[process.platform] || SYSTEM.linux).includes(name);
 }
 
+// Whatever root was chosen, a package inside node_modules is no project of its own.
+const isInstalled = (full) => path.dirname(full).split(path.sep).some((name) => name === 'node_modules' || name === 'site-packages');
+
 // Inside .worktrees itself lie the checkouts; in any other dot folder, only `worktrees` is of interest.
 const inDotFolder = (parent) => isDotFolder(path.basename(parent)) && path.basename(parent) !== '.worktrees';
 
@@ -56,6 +59,7 @@ async function createBounds({ roots, home, ignore = [], platform = process.platf
       return keyOf(parent, platform) !== keyOf(realHome, platform)
         && (!inDotFolder(parent) || realRoots.includes(parent))
         && parent !== path.parse(full).root
+        && !isInstalled(full)
         && ![realHome, ...realRoots].some((kept) => contains(full, kept, platform))
         && !ignored.some((p) => overlaps(p, full, platform));
     },
