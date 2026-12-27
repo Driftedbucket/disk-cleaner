@@ -19,8 +19,8 @@ function batchMessage(results, freed) {
 
 // Everything the window and the tray can ask for, without Electron. engine is { scan, clean }: the
 // worker threads, or the demo world. disk() -> { free, total }.
-function createSession({ settings, engine, home, disk = () => diskSpace(home), openFolder, onUpdate, throttleMs }) {
-  const store = createStore({ getSettings: settings.get, onUpdate, throttleMs });
+function createSession({ settings, engine, home, disk = () => diskSpace(home), openFolder, onUpdate, throttleMs, platform }) {
+  const store = createStore({ getSettings: settings.get, onUpdate, throttleMs, platform });
   let stop = null; // AbortController of the scan under way
   let scanAfterClean = false;
 

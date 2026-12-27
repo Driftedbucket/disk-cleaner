@@ -27,7 +27,7 @@ function summarise(items) {
 
 // Holds what the window shows, and who may change it: one scan or one clean at a time. It touches
 // no files. onUpdate(state) is called at most once per throttleMs.
-function createStore({ getSettings, onUpdate = () => {}, throttleMs = 200, now = Date.now }) {
+function createStore({ getSettings, onUpdate = () => {}, throttleMs = 200, now = Date.now, platform = process.platform }) {
   const items = new Map(); // id -> Item
   let scan = null; // the scan under way; whatever an earlier one still sends is ignored
   let cleaning = false;
@@ -59,7 +59,7 @@ function createStore({ getSettings, onUpdate = () => {}, throttleMs = 200, now =
     const { ignore, oldDays } = getSettings();
     const limit = now() - oldDays * DAY;
     return [...items.values()]
-      .filter((item) => !ignore.some((folder) => isInside(item.path, folder)))
+      .filter((item) => !ignore.some((folder) => isInside(item.path, folder, platform)))
       .map((item) => ({ ...item, old: Number.isFinite(item.lastUsed) && item.lastUsed < limit }))
       .sort(bySize);
   }
@@ -176,7 +176,7 @@ function createStore({ getSettings, onUpdate = () => {}, throttleMs = 200, now =
     endClean,
     // After a root is removed. A folder that another root still covers comes back with the next scan.
     dropInside(root) {
-      for (const item of items.values()) if (item.scope === 'project' && isInside(item.path, root)) items.delete(item.id);
+      for (const item of items.values()) if (item.scope === 'project' && isInside(item.path, root, platform)) items.delete(item.id);
       publish();
     },
     setDisk(next) {

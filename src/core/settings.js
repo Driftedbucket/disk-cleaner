@@ -16,8 +16,10 @@ const validDays = (n) => Number.isInteger(n) && n >= 1 && n <= MAX_DAYS;
 // Windows and macOS see the same folder whatever the case of its letters.
 const foldCase = (p, platform) => (platform === 'linux' ? p : p.toLowerCase());
 
+const pathsOf = (platform) => (platform === 'win32' ? path.win32 : path.posix);
+
 function isInside(folder, parent, platform = process.platform) {
-  const p = platform === 'win32' ? path.win32 : path.posix;
+  const p = pathsOf(platform);
   const relative = p.relative(foldCase(parent, platform), foldCase(folder, platform));
   return relative === '' || (relative !== '..' && !relative.startsWith(`..${p.sep}`) && !p.isAbsolute(relative));
 }
@@ -35,7 +37,7 @@ function systemFolders(platform, env) {
 // while a second drive full of code is fine. The home folder is fine as well, because the walk
 // skips its AppData and Library.
 function rootProblem(folder, { home, platform = process.platform, env = process.env }) {
-  const p = platform === 'win32' ? path.win32 : path.posix;
+  const p = pathsOf(platform);
   const system = systemFolders(platform, env);
   if (system.some((s) => isInside(folder, s, platform))) return 'That folder belongs to the system or to installed programs.';
   if (system.some((s) => isInside(s, folder, platform))) {
@@ -46,21 +48,25 @@ function rootProblem(folder, { home, platform = process.platform, env = process.
   return null;
 }
 
-const absolutePaths = (list) => list.filter((p) => typeof p === 'string' && path.isAbsolute(p)).map((p) => path.resolve(p));
+const absolutePaths = (list, p) => list.filter((f) => typeof f === 'string' && p.isAbsolute(f)).map((f) => p.resolve(f));
 
 // Unknown or broken values fall back one by one, so a hand edit gone wrong loses only that value.
-function normalise(raw, { roots, allowed }) {
+function normalise(raw, { roots, allowed, platform }) {
   const value = raw && typeof raw === 'object' ? raw : {};
+  const p = pathsOf(platform);
   return {
-    roots: Array.isArray(value.roots) ? absolutePaths(value.roots).filter(allowed) : roots(),
+    roots: Array.isArray(value.roots) ? absolutePaths(value.roots, p).filter(allowed) : roots(),
     oldDays: validDays(value.oldDays) ? value.oldDays : OLD_DAYS,
-    ignore: Array.isArray(value.ignore) ? absolutePaths(value.ignore) : [],
+    ignore: Array.isArray(value.ignore) ? absolutePaths(value.ignore, p) : [],
     toTrash: value.toTrash === true,
   };
 }
 
 // Settings in userData/settings.json: { roots, oldDays, ignore, toTrash }. See docs/CONTRACT.md.
+// platform is the one the folders belong to: the demo shows a Windows machine on any system.
 function createSettings({ file, home = os.homedir(), defaultRoots, platform = process.platform, env = process.env, fsys = fs } = {}) {
+  const p = pathsOf(platform);
+
   // A link to C:\ is as wide a root as C:\ itself.
   function realPath(folder) {
     try {
@@ -74,6 +80,7 @@ function createSettings({ file, home = os.homedir(), defaultRoots, platform = pr
   const defaults = {
     roots: defaultRoots ? () => [...defaultRoots] : () => usualRoots(home, fsys.existsSync),
     allowed: (folder) => !problemWith(folder),
+    platform,
   };
 
   function load() {
@@ -110,8 +117,8 @@ function createSettings({ file, home = os.homedir(), defaultRoots, platform = pr
   const same = (a, b) => foldCase(a, platform) === foldCase(b, platform);
 
   function absolute(folder, what) {
-    if (typeof folder !== 'string' || !path.isAbsolute(folder)) throw new Error(`${what} must be an absolute path.`);
-    return path.resolve(folder);
+    if (typeof folder !== 'string' || !p.isAbsolute(folder)) throw new Error(`${what} must be an absolute path.`);
+    return p.resolve(folder);
   }
 
   function add(key, folder) {

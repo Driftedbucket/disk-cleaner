@@ -111,3 +111,9 @@ test('knows what is inside a folder', () => {
   assert.equal(isInside('C:\\Code\\X', 'c:\\code', 'win32'), true);
   assert.equal(isInside('D:\\x', 'C:\\', 'win32'), false);
 });
+
+test('keeps the paths of another system, for the demo', (t) => {
+  const settings = open(tempDir(t), { platform: 'win32', home: 'C:\\Users\\you', env: {} });
+  assert.deepEqual(settings.addIgnore('C:\\Users\\you\\code\\shop').ignore, ['C:\\Users\\you\\code\\shop']);
+  assert.deepEqual(settings.addRoot('D:\\code').roots, ['D:\\code']);
+});

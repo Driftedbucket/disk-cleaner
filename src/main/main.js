@@ -19,10 +19,11 @@ let tray = null;
 let session = null;
 let engine = null;
 let home = os.homedir();
+let platform = process.platform;
 let placement = null;
 let quitting = false;
 
-const state = () => ({ ...session.state(), demo: DEMO, platform: process.platform, home });
+const state = () => ({ ...session.state(), demo: DEMO, platform, home });
 
 function onUpdate() {
   if (win && !win.isDestroyed()) win.webContents.send('state', state());
@@ -34,16 +35,18 @@ function onUpdate() {
 function createDemo() {
   const world = require('../core/demo').createDemoWorld();
   home = world.home || home;
+  if (path.win32.parse(home).root.includes(':')) platform = 'win32';
   const dir = path.join(app.getPath('temp'), 'disk-cleaner-demo');
   fs.rmSync(path.join(dir, 'settings.json'), { force: true });
   engine = world;
   session = createSession({
-    settings: createSettings({ file: path.join(dir, 'settings.json'), home, defaultRoots: world.roots || [path.join(home, 'code')] }),
+    settings: createSettings({ file: path.join(dir, 'settings.json'), home, platform, defaultRoots: world.roots || [path.join(home, 'code')] }),
     engine,
     home,
     disk: async () => world.disk(),
     openFolder: async () => ({ ok: true, message: 'Demo mode: nothing was opened.' }),
     onUpdate,
+    platform,
   });
 }
 
