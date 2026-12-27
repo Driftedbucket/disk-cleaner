@@ -32,7 +32,7 @@ test('scans in a worker and passes everything on', async (t) => {
   });
   assert.deepEqual(seen, ['measuring', 'id1 measuring', 'id1 ready']);
   assert.equal(found.length, 2);
-  assert.deepEqual(found[1].got, { roots: ['normal'], home: '/home/me', ignore: ['/x'], oldDays: 7, platform: process.platform, env: 'string' });
+  assert.deepEqual(found[1].got, { roots: ['normal'], home: '/home/me', ignore: ['/x'], oldDays: 7, platform: process.platform, env: true });
 });
 
 test('stops when asked', async (t) => {

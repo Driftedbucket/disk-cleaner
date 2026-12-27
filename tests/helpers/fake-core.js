@@ -9,7 +9,7 @@ const scans = {
     onProgress({ folders: 1, current: '/x', phase: 'measuring', done: 0, total: 2 });
     onItem({ ...item(1), status: 'measuring', bytes: null });
     onItem(item(1));
-    return [item(1), { ...item(2), got: { roots: rest.roots, home: rest.home, ignore: rest.ignore, oldDays: rest.oldDays, platform: rest.platform, env: typeof rest.env.PATH } }];
+    return [item(1), { ...item(2), got: { roots: rest.roots, home: rest.home, ignore: rest.ignore, oldDays: rest.oldDays, platform: rest.platform, env: Object.keys(rest.env).some((name) => name.toUpperCase() === 'PATH') } }];
   },
   slow: ({ signal, onItem }) => new Promise((resolve, reject) => {
     onItem(item(1));
