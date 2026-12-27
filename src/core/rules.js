@@ -119,11 +119,11 @@ const RULES = [
   jsBuild('.nuxt', 'Nuxt'),
   jsBuild('.output', 'Nuxt'),
   jsBuild('.svelte-kit', 'SvelteKit'),
-  jsCache('.angular', 'Angular', 'The next ng build'),
+  jsCache('.angular', 'Angular', 'the next ng build makes it again'),
   // Turborepo keeps the link to a remote cache in config.json.
-  { ...jsCache('.turbo', 'Turborepo', 'The next turbo run'), inside: (list) => !list.includes('config.json') },
-  jsCache('.parcel-cache', 'Parcel', 'The next parcel build'),
-  jsCache('.expo', 'Expo', 'The next expo start'),
+  { ...jsCache('.turbo', 'Turborepo', 'the next turbo run makes it again'), inside: (list) => !list.includes('config.json') },
+  jsCache('.parcel-cache', 'Parcel', 'the next parcel build makes it again'),
+  jsCache('.expo', 'Expo', 'the next expo start makes it again'),
 
   {
     id: 'cmake', kind: 'build', names: ['build', 'out', /^cmake-build-[\w-]+$/], tool: 'CMake',
@@ -136,7 +136,7 @@ const RULES = [
   },
   {
     id: 'gradle-project', kind: 'cache', names: ['.gradle'], tool: 'Gradle', beside: GRADLE,
-    how: 'The next Gradle build', download: false,
+    how: 'the next Gradle build makes it again', download: false,
   },
   {
     id: 'flutter-build', kind: 'build', names: ['build'], tool: 'Flutter', beside: (list) => has('pubspec.yaml')(list) && has('.dart_tool')(list),
@@ -197,11 +197,11 @@ const RULES = [
   {
     id: 'pycache', kind: 'cache', names: ['__pycache__'], tool: 'Python', beside: some(/\.py$/),
     inside: (list) => list.length > 0 && list.every((name) => /\.py[co](\.\d+)?$/.test(name)),
-    how: 'The next Python run', download: false, minBytes: SMALL,
+    how: 'the next Python run makes it again', download: false, minBytes: SMALL,
   },
   ...[['.pytest_cache', 'pytest'], ['.mypy_cache', 'mypy'], ['.ruff_cache', 'Ruff']].map(([name, tool]) => ({
     id: name.slice(1).replace('_', '-'), kind: 'cache', names: [name], tool, beside: () => true, inside: TAGGED,
-    how: `The next ${tool} run`, download: false, minBytes: SMALL,
+    how: `the next ${tool} run makes it again`, download: false, minBytes: SMALL,
   })),
   {
     id: 'tox', kind: 'cache', names: ['.tox'], tool: 'tox', beside: has('tox.ini', 'setup.cfg', 'pyproject.toml'),

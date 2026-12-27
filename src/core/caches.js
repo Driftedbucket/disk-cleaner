@@ -15,7 +15,7 @@ const any = (pattern) => (list) => list.some((name) => pattern.test(name));
 const only = (pattern) => (list) => list.length > 0 && list.every((name) => pattern.test(name));
 const both = (...tests) => (list) => tests.every((test) => test(list));
 
-const AGAIN = 'Downloaded again when next needed';
+const AGAIN = 'the tool downloads it again when needed';
 
 const CACHES = [
   {
@@ -101,7 +101,7 @@ const CACHES = [
   },
   {
     id: 'go-build', tool: 'Go', name: 'Go build cache', inside: only(/^([0-9a-f]{2}|README|trim\.txt|testexpire\.txt|fuzz|log\.txt)$/),
-    how: 'Rebuilt by the next go build', download: false,
+    how: 'the next go build makes it again', download: false,
     at: ({ join, env, local, caches, windows }) => [env('GOCACHE'), join(windows ? local : caches, 'go-build')],
   },
   {
