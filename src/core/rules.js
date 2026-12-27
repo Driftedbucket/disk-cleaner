@@ -58,7 +58,12 @@ const BUNDLERS = [
 async function restoreBuild(place) {
   const inside = await place.look(path.join(place.parent, place.name)) || [];
   if (some(/^(builder-(debug|effective-config)\.ya?ml|(win|linux|mac)(-\w+)?-unpacked)$/)(inside)) {
-    return { tool: 'electron-builder', restore: { how: 'npx electron-builder', download: false } };
+    const installers = some(/\.(exe|msi|dmg|zip|AppImage|deb|rpm|snap)$/)(inside);
+    return {
+      tool: 'electron-builder',
+      restore: { how: 'npx electron-builder', download: false },
+      caution: installers ? 'Holds installers. Building again makes only the current version.' : null,
+    };
   }
   const manager = (await packageManager(place)).tool;
   const bundler = BUNDLERS.find(([, pattern]) => some(pattern)(place.beside));
