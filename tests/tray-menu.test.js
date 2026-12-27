@@ -11,7 +11,7 @@ const state = (summary, extra) => ({
 test('shows what could be freed, and how much of it is old', () => {
   const menu = trayTemplate(state({ bytes: 12.4 * GB, count: 14, oldBytes: 3 * GB, oldCount: 2 }), {});
   assert.deepEqual(menu.map((i) => i.label || i.type),
-    ['12 GB could be freed in 14 folders', '3.0 GB of it unused for 30 days', 'separator', 'Rescan', 'Show disk-cleaner', 'Quit']);
+    ['12.4 GB could be freed in 14 folders', '3 GB of it unused for 30 days', 'separator', 'Rescan', 'Show disk-cleaner', 'Quit']);
 });
 
 test('only offers to rescan, show and quit', () => {
@@ -28,7 +28,7 @@ test('no rescan while a scan is under way', () => {
 });
 
 test('the tooltip follows the scan', () => {
-  assert.equal(tooltip(state({ bytes: GB, count: 1 })), 'disk-cleaner: 1.0 GB could be freed in 1 folder');
+  assert.equal(tooltip(state({ bytes: GB, count: 1 })), 'disk-cleaner: 1 GB could be freed in 1 folder');
   assert.equal(tooltip(state({}, { scanning: true })), 'disk-cleaner: Looking for folders');
   assert.equal(tooltip(state({})), 'disk-cleaner: Nothing to free');
   assert.equal(tooltip(state({}, { lastScan: null })), 'disk-cleaner: Not scanned yet');

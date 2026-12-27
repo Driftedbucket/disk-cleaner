@@ -96,7 +96,7 @@ test('cleans from its own list only', async (t) => {
   assert.deepEqual(cleans.map((c) => c.item.path), [a.path]);
   assert.deepEqual(cleans[0].options, { toTrash: false, roots: [root], ignore: [], home });
   assert.deepEqual([result.ok, result.freed], [false, 2048]);
-  assert.equal(result.message, 'Cleaned 1 folder and freed 2.0 KB. 2 folders could not be cleaned.');
+  assert.equal(result.message, 'Cleaned 1 folder and freed 2 KB. 2 folders could not be cleaned.');
   assert.deepEqual(result.results.map((r) => [r.id, r.ok]), [[a.path, false], ['nope', false], [a.id, true]]);
   assert.deepEqual([session.state().items.length, session.state().freed], [1, 2048]);
 });
@@ -166,8 +166,8 @@ test('carries on when the free space cannot be read', async (t) => {
 
 test('the free space follows every folder cleaned', async (t) => {
   let free = 0;
-  const { session, a } = setup(t, { disk: async () => ({ free: ++free, total: 9 }) });
-  await session.scan();
+  const { session, scanned, a } = setup(t, { disk: async () => ({ free: ++free, total: 9 }) });
+  await scanned(a);
   const before = session.state().disk.free;
   await session.clean([a.id]);
   assert.ok(session.state().disk.free > before);
@@ -182,7 +182,7 @@ test('sums up a batch', () => {
   const ok = { ok: true, message: 'Deleted x.' };
   const bad = { ok: false, message: 'In use.' };
   assert.equal(batchMessage([bad], 0), 'In use.');
-  assert.equal(batchMessage([ok, ok], 3 * 1024 ** 3), 'Cleaned 2 folders and freed 3.0 GB.');
+  assert.equal(batchMessage([ok, ok], 3 * 1024 ** 3), 'Cleaned 2 folders and freed 3 GB.');
   assert.equal(batchMessage([ok, ok], 0), 'Cleaned 2 folders.');
   assert.equal(batchMessage([bad, bad], 0), '2 folders could not be cleaned.');
 });
