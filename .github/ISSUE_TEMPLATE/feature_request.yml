@@ -1,0 +1,22 @@
+name: Feature request
+description: A folder disk-cleaner should find, or something it should let you do.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you want to find or do
+      description: The situation, not the solution. For example "my Unity projects fill the disk".
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How it could work
+  - type: textarea
+    id: evidence
+    attributes:
+      label: For a new kind of folder, how it can be rebuilt
+      description: |
+        The tool that makes the folder, the command that brings it back, and the file beside it that proves what it is.
+        For example node_modules, `npm install`, `package.json`.
