@@ -2,8 +2,8 @@
 // nothing of canvases. Loaded as a plain script in the page and with require() in tests.
 (function (root) {
   // Squarified treemap (Bruls, Huizing, van Wijk): rows are filled along the shorter side for as
-  // long as that brings the boxes closer to square. `values` are all above zero and come largest
-  // first, though the last may be any size: that is the shared box.
+  // long as that brings the boxes closer to square. `values` are all above zero, and pack
+  // best when they come largest first.
   function squarify(values, { x, y, w, h }) {
     const out = [];
     const total = values.reduce((a, b) => a + b, 0);
@@ -68,8 +68,19 @@
     const rest = list.slice(keep);
     const entries = list.slice(0, keep).map((item) => ({ id: item.id, item, bytes: item.bytes }));
     if (rest.length) entries.push({ id: `group:${depth}`, group: rest, bytes: rest.reduce((n, i) => n + i.bytes, 0) });
-    const rects = squarify(entries.map((e) => e.bytes), rect);
-    return { level: depth, boxes: entries.map((e, i) => ({ ...e, ...rects[i] })) };
+    // The shared box reads best at the end, but a heavy tail there squeezes others into slivers.
+    // Then it goes where its size would put it.
+    const place = (list) => {
+      const rects = squarify(list.map((e) => e.bytes), rect);
+      return list.map((e, i) => ({ ...e, ...rects[i] }));
+    };
+    const worst = (boxes) => boxes.reduce((n, b) => Math.max(n, b.w / b.h, b.h / b.w), 0);
+    let boxes = place(entries);
+    if (worst(boxes) > 4) {
+      const sorted = place([...entries].sort((a, b) => b.bytes - a.bytes));
+      if (worst(sorted) < worst(boxes)) boxes = sorted;
+    }
+    return { level: depth, boxes };
   }
 
   const api = { squarify, splitTail, pack };

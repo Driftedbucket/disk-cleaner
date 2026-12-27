@@ -109,8 +109,9 @@
 
   function renderDisk(picked) {
     const g = view.gauge(state.disk, state.summary.bytes, view.sum(picked));
-    $('disk').hidden = !g;
-    if (!g) return;
+    // The size of the disk can come after the first items; its row keeps its place until then.
+    $('disk').hidden = !g && !state.scanning;
+    if (!g) return setText($('disk-text'), 'Reading the disk');
     for (const part of ['stays', 'could', 'picked']) document.querySelector(`.gauge .${part}`).style.width = `${g[part] * 100}%`;
     const { free, total } = state.disk;
     const text = $('disk-text');

@@ -53,6 +53,13 @@ test('a long tail shares one box, big enough to use', () => {
   assert.equal(splitTail([1000, 0.001], 100_000), 2, 'one small item is not a group');
 });
 
+test('a heavy tail does not squeeze the others into slivers', () => {
+  const items = Array.from({ length: 1500 }, (_, i) => ({ id: `i${i}`, bytes: Math.ceil(3e9 / (i + 1) ** 1.1) }));
+  const { boxes } = pack(items, RECT);
+  assert.ok(boxes.some((b) => b.group));
+  assert.ok(Math.max(...boxes.map((b) => Math.max(b.w / b.h, b.h / b.w))) < 4);
+});
+
 test('every item is in exactly one box, and the shared box opens', () => {
   const items = Array.from({ length: 300 }, (_, i) => ({ id: `i${i}`, bytes: Math.ceil(1e9 / (i + 1) ** 1.6) }));
   const top = pack(items, RECT);

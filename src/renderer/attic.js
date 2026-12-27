@@ -7,7 +7,7 @@
   const { pack } = window.treemap;
   const { calm } = window.dom;
 
-  const MOVE_MS = 520;
+  const MOVE_MS = 420;
   const PUFF_MS = 950;
   const AMBIENT_MS = 1000 / 20; // dust drifts slowly enough for twenty frames a second
   const GAP = 3;
@@ -146,7 +146,7 @@
         const k = Math.min(1, (t - b.at) / MOVE_MS);
         const e = ease(k);
         for (const side of ['x', 'y', 'w', 'h']) b.now[side] = b.from[side] + (b.to[side] - b.from[side]) * e;
-        let alpha = b.fresh ? Math.min(1, k * 2.2) : 1;
+        let alpha = b.fresh ? Math.min(1, k * 4) : 1;
         const shown = { ...b, ...b.now };
         if (b.leaving) {
           const gone = (t - b.leaving) / (b.cleaned ? 220 : 180);

@@ -212,7 +212,7 @@
       g.font = sizeFont;
       if (g.measureText(box.sizeText).width > inner) {
         g.font = '600 13px "Barlow Condensed", sans-serif'; // a narrow box still says how big it is
-        if (g.measureText(box.sizeText).width > w - 8) return h;
+        if (g.measureText(box.sizeText).width > w - 5) return h;
         g.textAlign = 'center';
         g.fillText(box.sizeText, x + w / 2, bottom);
         g.textAlign = 'left';
@@ -238,7 +238,7 @@
     const wide = g.measureText(box.sizeText).width;
     if (wide > inner) {
       g.font = '600 13px "Barlow Condensed", sans-serif';
-      if (g.measureText(box.sizeText).width > w - 6) return h;
+      if (g.measureText(box.sizeText).width > w - 5) return h;
       g.textAlign = 'center';
       g.fillText(box.sizeText, x + w / 2, bottom);
       return h - pad - 13;
@@ -257,7 +257,7 @@
     g.globalAlpha *= b.dim ? 0.2 : 1;
     const small = Math.min(w, h);
     const r = Math.min(3, small / 4);
-    const face = b.group ? 'rgb(142 122 134)' : mix(KRAFT, DUSTY, b.dust);
+    const face = b.group ? 'rgb(166 146 160)' : mix(KRAFT, DUSTY, b.dust);
 
     g.beginPath(); g.roundRect(x, y, w, h, r);
     g.fillStyle = face;
