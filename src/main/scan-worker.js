@@ -18,8 +18,8 @@ const jobs = {
   },
 
   clean({ verifyItem, measure }) {
-    const { item, toTrash, roots, home } = options;
-    const verify = (it) => verifyItem(it, { roots, home, env: process.env, platform: process.platform });
+    const { item, toTrash, roots, ignore, home } = options;
+    const verify = (it) => verifyItem(it, { roots, ignore, home, env: process.env, platform: process.platform });
     return createCleaner({ verify, measure, trash: askForTrash }).clean(item, { toTrash });
   },
 };

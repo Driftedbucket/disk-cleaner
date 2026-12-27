@@ -59,7 +59,7 @@ function createRunner({ trash, modules = MODULES, workerFile = WORKER, stopMs = 
 
     // Never throws, like the cleaner. The worker cannot name the folder to trash: it is always the
     // one it was started for.
-    async clean(item, { toTrash, roots, home }) {
+    async clean(item, { toTrash, roots, ignore, home }) {
       const listeners = {
         async trash(_data, worker) {
           try {
@@ -71,7 +71,7 @@ function createRunner({ trash, modules = MODULES, workerFile = WORKER, stopMs = 
         },
       };
       try {
-        return await start('clean', { item, toTrash, roots, home }, listeners).result;
+        return await start('clean', { item, toTrash, roots, ignore, home }, listeners).result;
       } catch (err) {
         return { ok: false, freed: 0, message: `Cleaning ${item.name} broke off: ${err.message} Scan again to see what is left.` };
       }

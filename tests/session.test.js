@@ -94,7 +94,7 @@ test('cleans from its own list only', async (t) => {
   await scanned(a, b);
   const result = await session.clean([a.id, a.id, a.path, 'nope']);
   assert.deepEqual(cleans.map((c) => c.item.path), [a.path]);
-  assert.deepEqual(cleans[0].options, { toTrash: false, roots: [root], home });
+  assert.deepEqual(cleans[0].options, { toTrash: false, roots: [root], ignore: [], home });
   assert.deepEqual([result.ok, result.freed], [false, 2048]);
   assert.equal(result.message, 'Cleaned 1 folder and freed 2.0 KB. 2 folders could not be cleaned.');
   assert.deepEqual(result.results.map((r) => [r.id, r.ok]), [[a.path, false], ['nope', false], [a.id, true]]);

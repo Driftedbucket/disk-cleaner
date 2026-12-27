@@ -66,10 +66,10 @@ function createSession({ settings, engine, home, disk = () => diskSpace(home), o
     if (batch.refused) return { ok: false, message: batch.refused, freed: 0, results: [] };
 
     const results = batch.missing.map((id) => ({ id, ok: false, message: 'That folder is no longer in the list.', freed: 0 }));
-    const { toTrash, roots } = settings.get();
+    const { toTrash, roots, ignore } = settings.get();
     try {
       for (const item of batch.items) {
-        const result = await engine.clean(item, { toTrash, roots, home });
+        const result = await engine.clean(item, { toTrash, roots, ignore, home });
         store.finishItem(item.id, result);
         results.push({ id: item.id, ok: result.ok, message: result.message, freed: result.freed });
       }
