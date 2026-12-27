@@ -50,6 +50,11 @@ test('an override can never list home, a root, or a folder above them', async (t
   assert.deepEqual(await listed('d/home', path.parse(base).root), []);
 });
 
+test('a cache place that is itself a repo is not listed', async (t) => {
+  const base = makeTree(t, ['home/.m2/repository/org/x', 'home/.m2/repository/.git/HEAD']);
+  assert.deepEqual(await find(base), []);
+});
+
 test('one stranger in a folder named by a variable keeps it off the list', async (t) => {
   const base = makeTree(t, ['home/', 'good/v6/x', 'mixed/v6/x', 'mixed/thesis.docx']);
   const listed = async (name) => (await find(base, { env: { YARN_CACHE_FOLDER: path.join(base, name) } })).length;

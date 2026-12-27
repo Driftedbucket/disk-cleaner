@@ -35,7 +35,9 @@ test('finds, checks and measures the folders of a project', async (t) => {
 test('leaves out folders with tracked files or a repo inside', async (t) => {
   const base = makeTree(t, [...SHOP, 'code/shop/node_modules/fork/deep/.git/HEAD']);
   makeRepo(path.join(base, 'code/shop'), { track: ['dist/index.html'] });
-  assert.deepEqual(await scan(options(base)), []);
+  const seen = [];
+  assert.deepEqual(await scan(options(base, { onItem: (i) => seen.push(i.path) })), []);
+  assert.deepEqual(seen, [], 'not even for a moment');
 });
 
 test('leaves out a folder with another folder mounted inside', { skip: !windows }, async (t) => {

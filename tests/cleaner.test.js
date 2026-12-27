@@ -107,6 +107,19 @@ test('a folder mounted by volume name is left alone', { skip: !windows }, async 
   assert.equal(fs.readFileSync(path.join(precious, 'work.txt'), 'utf8'), 'months of it');
 });
 
+test('a folder on another disk is left alone', async (t) => {
+  const { folder, item } = project(t);
+  const mounted = `.disk-cleaner-${idOf(folder)}${path.sep}a`;
+  const lstat = async (file, options) => {
+    const info = await fs.promises.lstat(file, options);
+    if (file.endsWith(mounted)) info.dev += 1n;
+    return info;
+  };
+  const result = await cleaner({ measure: async () => ({ bytes: 0, files: 1 }), fsys: fakeFs({ lstat }) }).clean(item);
+  assert.equal(result.ok, false);
+  assert.ok(fs.existsSync(path.join(hiddenFor(folder), 'a', 'index.js')));
+});
+
 test('deletes read-only files and folders', async (t) => {
   const { folder, item } = project(t);
   fs.chmodSync(path.join(folder, 'a', 'index.js'), 0o444);
@@ -296,6 +309,19 @@ test('moves to the bin under its own name, and frees nothing yet', async (t) => 
   assert.match(result.message, /Recycle Bin/);
   assert.deepEqual(trashed, [folder]);
   assert.deepEqual(fs.readdirSync(dir).sort(), ['node_modules', 'package.json'], 'no rename');
+});
+
+test('a folder swapped after the check does not go to the bin', async (t) => {
+  const { dir, folder, item } = project(t);
+  const trashed = [];
+  const verify = async () => {
+    fs.renameSync(folder, path.join(dir, 'moved-away'));
+    write(dir, { 'node_modules/mine.txt': 'not the folder that was checked' });
+    return { ok: true };
+  };
+  const result = await cleaner({ verify, trash: async (p) => trashed.push(p) }).clean(item, { toTrash: true });
+  assert.match(result.message, /changed while it was checked/);
+  assert.deepEqual(trashed, []);
 });
 
 test('a bin that refuses leads to a message, not a deletion', async (t) => {

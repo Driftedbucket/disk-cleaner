@@ -87,6 +87,15 @@ test('neither lists nor accepts a path other Windows programs would read as a di
   assert.equal((await verify({ ...modules, path: dotted })).ok, false);
 });
 
+test('refuses when a folder inside cannot be read', { skip: windows || process.getuid() === 0 }, async (t) => {
+  const { verify, modules } = await listed(t);
+  const closed = path.join(modules.path, 'a');
+  fs.chmodSync(closed, 0o000);
+  const verdict = await verify(modules);
+  fs.chmodSync(closed, 0o755);
+  assert.match(verdict.reason, /could not be read/);
+});
+
 test('is not fooled by how a path is written', async (t) => {
   const { base, verify, modules } = await listed(t, ['outside/package.json', 'outside/node_modules/a.js']);
   const tricks = [
