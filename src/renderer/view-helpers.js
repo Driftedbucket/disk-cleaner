@@ -51,8 +51,10 @@
     return Math.min(1, 0.35 + 0.65 * Math.log(days / oldDays) / span);
   }
 
-  const title = (item) => (item.project ? item.project.name : item.name);
-  const fullTitle = (item) => (item.project ? `${item.project.name} ${item.name}` : item.name);
+  // A folder half cleaned is named after its id on disk, which says nothing to anyone.
+  const folderName = (item) => (item.rule === 'leftover' ? 'leftover' : item.name);
+  const title = (item) => (item.project ? item.project.name : folderName(item));
+  const fullTitle = (item) => (item.project ? `${item.project.name} ${folderName(item)}` : folderName(item));
 
   // "~/code/shop/node_modules" for a path inside the home folder.
   function shortPath(path, home) {
@@ -66,10 +68,16 @@
     return `~${windows ? rest.replace(/\\/g, '/') : rest}`;
   }
 
+  function restoreText(item) {
+    if (item.rule === 'leftover') return 'Left behind by a clean that was cut short';
+    return item.restore && item.restore.how ? `To get it back: ${item.restore.how}` : '';
+  }
+
   // "npm dependencies in ~/code/shop". The folder's own name is already in the row's title.
   function placeText(item, home) {
     if (!item.project) return shortPath(item.path, home);
     const parent = item.path.replace(/[\\/]+[^\\/]+[\\/]*$/, '');
+    if (item.rule === 'leftover') return `In ${shortPath(parent, home)}`;
     return `${item.tool} ${item.kind} in ${shortPath(parent, home)}`;
   }
 
@@ -197,7 +205,7 @@
   }
 
   const api = {
-    DAY, KINDS, KIND_NAMES, FILTERS, plural, bytes, age, ageText, dust, title, fullTitle, shortPath, placeText, measured,
+    DAY, KINDS, KIND_NAMES, FILTERS, plural, bytes, age, ageText, dust, title, folderName, fullTitle, shortPath, placeText, restoreText, measured,
     inFilter, matches, filterCounts, canSelect, safeOld, chosen, prune, sum, cleanPlan, failures,
     binName, summaryLine, gauge, emptyState, cleanError,
   };

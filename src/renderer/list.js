@@ -81,11 +81,10 @@
       entry.row.classList.toggle('old', Boolean(item.old));
       entry.mark.className = `box ${item.kind}`;
       setText(entry.project, view.title(item));
-      setText(entry.folder, item.project ? item.name : '');
+      setText(entry.folder, item.project ? view.folderName(item) : '');
       setText(entry.place, view.placeText(item, home));
       entry.place.title = item.path;
-      const how = item.restore ? item.restore.how : '';
-      setText(entry.what, how ? `To get it back: ${how}` : '');
+      setText(entry.what, view.restoreText(item));
       entry.download.hidden = !(item.restore && item.restore.download);
       setText(entry.caution, item.caution || '');
       entry.caution.hidden = !item.caution;

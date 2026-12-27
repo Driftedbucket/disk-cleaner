@@ -67,6 +67,14 @@ test('a place names the tool and the folder around it', () => {
   assert.equal(view.placeText(item('x', { project: null, path: 'C:\\Users\\you\\.gradle\\caches' }), home), '~/.gradle/caches');
 });
 
+test('what an interrupted clean left behind is called that', () => {
+  const left = item('shop', { rule: 'leftover', kind: 'cache', name: '.disk-cleaner-0123456789ab', restore: { how: 'x', download: false } });
+  assert.equal(view.fullTitle(left), 'shop leftover');
+  assert.equal(view.placeText(left, 'C:\\Users\\you'), 'In ~/code/shop');
+  assert.equal(view.restoreText(left), 'Left behind by a clean that was cut short');
+  assert.equal(view.restoreText(item('a')), 'To get it back: npm install');
+});
+
 test('search looks at names, tools and either kind of slash', () => {
   const shop = item('shop');
   for (const q of ['', '  ', 'SHOP', 'code/shop', 'code\\shop', 'npm shop']) assert.ok(view.matches(shop, q), q);

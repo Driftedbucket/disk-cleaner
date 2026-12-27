@@ -97,7 +97,7 @@
             hailed: group.some((i) => i.id === hailed) || hailed === b.id });
         } else {
           Object.assign(b, { kind: item.kind, dust: view.dust(item, now, oldDays), old: item.old, caution: Boolean(item.caution),
-            cleaning: item.status === 'cleaning', name: view.title(item), sub: item.project ? item.name : '', sizeText: view.bytes(item.bytes),
+            cleaning: item.status === 'cleaning', name: view.title(item), sub: item.project ? view.folderName(item) : '', sizeText: view.bytes(item.bytes),
             selected: selected.has(item.id), dim: !visible.has(item.id), hailed: hailed === item.id });
         }
       }
