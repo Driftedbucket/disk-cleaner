@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256" role="img" aria-label="disk-cleaner logo: a ghost peeking out of a dusty cardboard box">
+  <title>disk-cleaner</title>
+  <!-- Inside of the open box, behind the ghost -->
+  <path d="M10 35l6-7h32l6 7z" fill="#7a4c2b" stroke="#2c2a4a" stroke-width="2.2" stroke-linejoin="round"/>
+  <!-- The same ghost that peeks over the scope in repo-radar and out of port-peek's porthole -->
+  <g transform="rotate(-6 32 24)">
+    <path d="M18 42V17.5a14 14 0 0 1 28 0V42z" fill="#f3efff" stroke="#2c2a4a" stroke-width="2.4"/>
+    <ellipse cx="26.7" cy="18" rx="3" ry="4" fill="#2c2a4a"/>
+    <ellipse cx="37.4" cy="18" rx="3" ry="4" fill="#2c2a4a"/>
+    <circle cx="27.7" cy="16.7" r="1.05" fill="#fff"/>
+    <circle cx="38.4" cy="16.7" r="1.05" fill="#fff"/>
+    <ellipse cx="22.6" cy="23.6" rx="2.3" ry="1.4" fill="#ff9ec7"/>
+    <ellipse cx="41.4" cy="23.6" rx="2.3" ry="1.4" fill="#ff9ec7"/>
+  </g>
+  <!-- Box: front, then the side flaps folded outwards -->
+  <path d="M10 35h44v24.5a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2z" fill="#d99a5b" stroke="#2c2a4a" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M27.5 36.2h9v11l-2.25-1.7-2.25 1.7-2.25-1.7-2.25 1.7z" fill="#f7dfae"/>
+  <path d="M10 35l6.5-8L7 29.5 1.6 38.5zM54 35l-6.5-8 9.5 2.5 5.4 9z" fill="#efb878" stroke="#2c2a4a" stroke-width="2.2" stroke-linejoin="round"/>
+  <!-- Cobweb in the corner -->
+  <g fill="none" stroke="#f3efff" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M52.6 60.2L39 58.4M52.6 60.2L43 50.4M52.6 60.2L50.4 47.2"/>
+    <path d="M42.6 58.9q1.6-2.6 2.6-5.8 3.2-.6 5.7-2.4M46.6 59.4q1-1.4 1.6-3.7 1.8-.3 3.5-1.3"/>
+  </g>
+  <!-- Hands on the edge -->
+  <ellipse cx="21.5" cy="35.2" rx="3.6" ry="2.7" fill="#f3efff" stroke="#2c2a4a" stroke-width="1.9"/>
+  <ellipse cx="42.5" cy="35.2" rx="3.6" ry="2.7" fill="#f3efff" stroke="#2c2a4a" stroke-width="1.9"/>
+  <!-- Dust -->
+  <g fill="#b9b3d6">
+    <circle cx="9.5" cy="19" r="1.7"/><circle cx="54.5" cy="17" r="1.9"/><circle cx="58.5" cy="24" r="1.2"/><circle cx="5.5" cy="26" r="1.1"/>
+  </g>
+</svg>

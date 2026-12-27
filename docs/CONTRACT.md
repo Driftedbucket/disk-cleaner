@@ -7,7 +7,7 @@ can be written and tested against it alone. Change it in its own commit, and tel
 
 | Path | Owner | What |
 |---|---|---|
-| `src/core/rules.js`, `caches.js`, `discover.js`, `measure.js`, `git.js`, `age.js`, `scan.js`, `verify.js` | Core | Finding folders, proving they can be rebuilt, measuring them |
+| `src/core/rules.js`, `caches.js`, `discover.js`, `measure.js`, `git.js`, `age.js`, `paths.js`, `scan.js`, `verify.js` | Core | Finding folders, proving they can be rebuilt, measuring them |
 | `src/core/settings.js`, `cleaner.js`, `store.js`, `src/main/*` | Platform | The app around the scanner, and all deleting |
 | `src/renderer/*`, `src/core/demo.js` | Frontend | The window and the pretend machine |
 | `.github/*`, `assets/*`, `scripts/*`, `README.md`, `CHANGELOG.md`, `NOTES.md`, `SECURITY.md`, `CONTRIBUTING.md`, `docs/ARCHITECTURE.md` | Release | CI, installers, icons, docs |
@@ -21,7 +21,7 @@ These outrank every feature.
 
 1. **Only what can be rebuilt.** A folder is listed only when a rule matches its name *and* evidence
    beside it (`node_modules` needs a `package.json` beside it). A name alone is never enough.
-2. **Never tracked files.** A project folder with any file tracked by git is not listed.
+2. **Never tracked files.** A folder with any file tracked by git is not listed, a shared cache included.
 3. **Never a nested repository.** A project folder holding a `.git` anywhere inside is not listed.
 4. **Links are never followed** and never listed: symlinks, and Windows junctions. Deleting a folder
    removes a link inside it, never what the link points at.
@@ -33,7 +33,8 @@ These outrank every feature.
    has it open. Only a renamed folder is deleted.
 
 On Windows, `Dirent.isSymbolicLink()` is also true for ordinary OneDrive folders, which are reparse
-points too. Whatever a dirent calls a link must be checked with `lstat` before it is skipped.
+points too. Whatever a dirent calls a link must be checked with `lstat` before it is skipped. A folder
+mounted by volume name passes `lstat` as an ordinary folder, so its `realpath` is compared as well.
 
 ## Item
 
@@ -78,21 +79,23 @@ await scan({ roots, home, env, platform, ignore, oldDays, now, signal, onItem, o
 // signal: an AbortSignal; rejects with AbortError.
 
 const { verifyItem } = require('./verify');
-await verifyItem(item, { roots, home, env, platform })   // -> { ok: true } | { ok: false, reason }
+await verifyItem(item, { roots, ignore, home, env, platform })   // -> { ok: true } | { ok: false, reason }
 // Applies every safety rule again from scratch, straight from the disk. It trusts nothing in the
 // item but its path and rule: the path must be inside a root, or be a known cache location.
+// A caution that applies now and is not the item's own is a refusal: the user has not seen it.
 
 const { measure } = require('./measure');
-await measure(folder, { signal })                        // -> { bytes, files, hasRepo, unreadable }
+await measure(folder, { signal })                        // -> { bytes, files, hasRepo, hasMount, unreadable }
 ```
 
 The walk stops at a matched folder and does not look inside it. It also skips `.git`, and in the
-home folder `AppData` and `Library`. A build folder outside git gets a `caution`. A git that is missing
+home folder `AppData` and `Library`. A build folder outside git gets a `caution`, and so does one that
+holds a database or an `.env` file at any depth. A git that is missing
 or fails counts as "not known", never as "not tracked": the item gets a `caution`.
 Git runs through `execFile`, never a shell, with `-c core.fsmonitor=false`,
 `GIT_OPTIONAL_LOCKS=0` and no inherited `GIT_DIR`-style variables.
 
-Leftovers named `.disk-cleaner-<id>` from an interrupted clean are listed too (rule `leftover`,
+Leftovers named `.disk-cleaner-<id>`, or `.disk-cleaner-<id>-<n>` when that name was taken, from an interrupted clean are listed too (rule `leftover`,
 kind `cache`), so they are never stranded.
 
 ## Platform
@@ -105,7 +108,8 @@ await cleaner.clean(item, { toTrash })     // -> { ok, message, freed }, never t
 
 `clean`: verify, then rename to `.disk-cleaner-<id>` in the same parent, then delete that. With
 `toTrash` it goes to the Recycle Bin instead, under its own name, and `freed` is 0 until the bin is
-emptied. Deleting must cope with read-only files. If deleting fails halfway, the message says what
+emptied. Results may also carry `gone` (the folder was no longer there) and `left` (`{ path, bytes, files }`,
+what a partial failure left behind) for the store; the window never sees them. Deleting must cope with read-only files. If deleting fails halfway, the message says what
 is left, and where.
 
 Scans run in a worker thread, so the window never stutters. A scan runs at start, on request, and
@@ -114,6 +118,7 @@ after a change of roots; there is no timer, because walking a disk is not free.
 Settings live in `userData/settings.json`: `{ roots: string[], oldDays: 30, ignore: string[], toTrash: false }`.
 Default roots are the usual code folders that exist: `~/source/repos`, `~/code`, `~/projects`,
 `~/dev`, `~/Documents`, `~/OneDrive/Documents`. `ignore` holds absolute folder paths.
+A root may not contain, or lie inside, system or program folders: installed apps look like projects.
 
 ### State (what the window gets)
 
