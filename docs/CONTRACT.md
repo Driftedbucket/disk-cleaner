@@ -21,7 +21,7 @@ These outrank every feature.
 
 1. **Only what can be rebuilt.** A folder is listed only when a rule matches its name *and* evidence
    beside it (`node_modules` needs a `package.json` beside it). A name alone is never enough.
-2. **Never tracked files.** A project folder with any file tracked by git is not listed.
+2. **Never tracked files.** A folder with any file tracked by git is not listed, a shared cache included.
 3. **Never a nested repository.** A project folder holding a `.git` anywhere inside is not listed.
 4. **Links are never followed** and never listed: symlinks, and Windows junctions. Deleting a folder
    removes a link inside it, never what the link points at.

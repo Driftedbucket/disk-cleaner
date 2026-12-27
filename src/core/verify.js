@@ -36,7 +36,8 @@ async function check({ path: full, rule, caution: shown = null }, {
   if (real !== full) return no('The path leads somewhere else than when it was listed.');
 
   const caches = await findCaches({ home, env, platform, roots, ignore });
-  if (caches.some((cache) => cache.path === full && cache.rule === rule)) return { ok: true };
+  const cache = caches.find((c) => c.path === full && c.rule === rule);
+  if (cache) return askGit({ kind: 'cache', caution: cache.caution });
 
   const bounds = await createBounds({ roots, home, ignore, platform });
   const root = await openRoot(full, bounds, platform);
@@ -53,11 +54,15 @@ async function check({ path: full, rule, caution: shown = null }, {
   if (hasMount) return no('Another disk or folder is mounted inside.');
   if (unreadable) return no('Some folders inside could not be read, so they could not be checked.');
 
-  const answer = (await git.classify([full])).get(full);
-  if (answer.tracked) return no('Git tracks files in here.');
-  const caution = cautionFor(match, answer);
-  if (caution && caution !== shown) return no(`${caution} The list did not say so yet: scan again first.`);
-  return { ok: true };
+  return askGit(match);
+
+  async function askGit(found) {
+    const answer = (await git.classify([full])).get(full);
+    if (answer.tracked) return no('Git tracks files in here.');
+    const caution = cautionFor(found, answer);
+    if (caution && caution !== shown) return no(`${caution} The list did not say so yet: scan again first.`);
+    return { ok: true };
+  }
 }
 
 // A root from which a scan could walk to the folder. Null when every way passes through a folder

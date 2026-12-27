@@ -49,8 +49,13 @@ async function scan({
   }
 
   const caches = await findCaches({ home, env, platform, roots, ignore });
+  // A variable can put a cache inside a repo, where Yarn's is often committed.
+  const known = await git.classify(caches.map((c) => c.path), { signal });
   await Promise.all(caches.map(async (cache) => {
-    const item = describe({ ...cache, lastUsed: await cacheLastUsed(cache.path, { now, signal }) });
+    const answer = known.get(cache.path);
+    if (answer.tracked) return;
+    const caution = cautionFor({ kind: 'cache', caution: cache.caution }, answer);
+    const item = describe({ ...cache, caution, lastUsed: await cacheLastUsed(cache.path, { now, signal }) });
     items.push(item);
     show(item);
   }));

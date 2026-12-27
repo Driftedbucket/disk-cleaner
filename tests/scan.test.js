@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { test } = require('node:test');
 const { scan } = require('../src/core/scan');
+const { verifyItem } = require('../src/core/verify');
 const { makeRepo, makeTree, mountFolder, windows } = require('./helpers/tree');
 
 const SHOP = ['code/shop/package.json', 'code/shop/package-lock.json', 'code/shop/node_modules/a/index.js', 'code/shop/dist/index.html', 'home/'];
@@ -73,6 +74,18 @@ test('lists a shared cache once, even below a root', async (t) => {
   const base = makeTree(t, [`${cache}/_cacache/content-v2/x`, 'home/shop/package.json', 'home/shop/node_modules/a.js']);
   const items = await scan(options(base, { roots: [path.join(base, 'home')] }));
   assert.deepEqual(items.map((i) => [i.name, i.scope, i.project?.name ?? null]).sort(), [['node_modules', 'project', 'shop'], ['npm cache', 'global', null]]);
+});
+
+test('leaves out a cache that a repo tracks, and checks that again before deleting', async (t) => {
+  const base = makeTree(t, ['code/shop/.yarn/cache/left-pad-npm-1.3.0-0123456789-abcdef.zip', 'home/']);
+  const setup = options(base, { env: { YARN_CACHE_FOLDER: path.join(base, 'code/shop/.yarn/cache') } });
+  const [cache] = await scan(setup);
+  assert.equal(cache.rule, 'yarn-cache');
+  assert.deepEqual(await verifyItem(cache, setup), { ok: true });
+
+  makeRepo(path.join(base, 'code/shop'), { track: ['.yarn/cache'] });
+  assert.match((await verifyItem(cache, setup)).reason, /Git tracks/);
+  assert.deepEqual(await scan(setup), []);
 });
 
 test('reports progress, and stops when aborted halfway', async (t) => {
