@@ -187,6 +187,19 @@ test('the free space follows every folder cleaned', async (t) => {
   assert.ok(session.state().disk.free > before);
 });
 
+test('a batch confirmed for the bin never turns permanent halfway', async (t) => {
+  const { session, scanned, cleans, engine, a, b } = setup(t);
+  session.setToTrash(true);
+  await scanned(a, b);
+  const { answer } = engine;
+  engine.answer = (it) => {
+    session.setToTrash(false);
+    return answer(it);
+  };
+  await session.clean([a.id, b.id]);
+  assert.deepEqual(cleans.map((c) => c.options.toTrash), [true, true]);
+});
+
 test('reads the free space of a real disk', async (t) => {
   const { free, total } = await diskSpace(tempDir(t));
   assert.ok(free > 0 && total >= free);
