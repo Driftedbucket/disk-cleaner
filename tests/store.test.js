@@ -92,6 +92,16 @@ test('keeps known sizes during a rescan and drops what it no longer finds', (t) 
   assert.deepEqual(store.latest().items.map((i) => i.bytes), [70]);
 });
 
+test('an item shown on the way but missing from the result goes', (t) => {
+  const { store } = setup(t);
+  scanned(store, item('repo'), item('b'));
+  const scan = store.beginScan();
+  scan.onItem(measuring('repo'));
+  scan.onItem(item('new'));
+  scan.finish([item('b')]);
+  assert.deepEqual(projects(store), ['b']);
+});
+
 test('a stopped scan keeps what was measured and drops the rest', (t) => {
   const { store } = setup(t);
   const scan = store.beginScan();
