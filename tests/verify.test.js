@@ -51,6 +51,24 @@ for (const [what, name, reason, change] of CHANGES) {
   });
 }
 
+test('refuses when a warning now applies that the list did not show', async (t) => {
+  const base = makeTree(t, SHOP);
+  const repo = path.join(base, 'code/shop');
+  makeRepo(repo, { ignore: ['node_modules/', 'dist/'] });
+  const options = { roots: [path.join(base, 'code')], ignore: [], home: path.join(base, 'home'), env: {}, platform: process.platform };
+  const items = await scan(options);
+  const [dist, modules] = ['dist', 'node_modules'].map((name) => items.find((i) => i.name === name));
+  assert.deepEqual(await verifyItem(dist, options), { ok: true });
+
+  const silent = { git: { classify: async (folders) => new Map(folders.map((f) => [f, { repo, tracked: null, ignored: false }])) } };
+  for (const item of [dist, modules]) assert.match((await verifyItem(item, { ...options, ...silent })).reason, /Git could not say/);
+  const [warned] = (await scan({ ...options, ...silent })).filter((i) => i.name === 'dist');
+  assert.deepEqual(await verifyItem(warned, { ...options, ...silent }), { ok: true }, 'the warning was shown');
+
+  fs.writeFileSync(path.join(repo, '.gitignore'), 'node_modules/');
+  assert.match((await verifyItem(dist, options)).reason, /does not ignore/);
+});
+
 test('refuses a folder mounted by volume name, or holding one', { skip: !windows }, async (t) => {
   const { base, verify, modules } = await listed(t, ['precious/a.txt']);
   mountFolder(path.join(base, 'precious'), path.join(modules.path, 'mounted'));
@@ -58,6 +76,24 @@ test('refuses a folder mounted by volume name, or holding one', { skip: !windows
   fs.renameSync(modules.path, path.join(base, 'moved'));
   mountFolder(path.join(base, 'moved'), modules.path);
   assert.equal((await verify(modules)).ok, false);
+});
+
+test('neither lists nor accepts a path other Windows programs would read as a different one', { skip: !windows }, async (t) => {
+  // Explorer, git and the Recycle Bin drop the last dot, and would act on code/shop instead.
+  const { base, items, verify, modules } = await listed(t, ['code/shop./package.json', 'code/shop./node_modules/a.js']);
+  const dotted = path.join(base, 'code', 'shop.', 'node_modules');
+  assert.ok(fs.existsSync(path.join(dotted, 'a.js')) && !fs.existsSync(path.join(modules.path, 'a.js')), 'two folders');
+  assert.equal(items.some((i) => i.path === dotted), false);
+  assert.equal((await verify({ ...modules, path: dotted })).ok, false);
+});
+
+test('refuses when a folder inside cannot be read', { skip: windows || process.getuid() === 0 }, async (t) => {
+  const { verify, modules } = await listed(t);
+  const closed = path.join(modules.path, 'a');
+  fs.chmodSync(closed, 0o000);
+  const verdict = await verify(modules);
+  fs.chmodSync(closed, 0o755);
+  assert.match(verdict.reason, /could not be read/);
 });
 
 test('is not fooled by how a path is written', async (t) => {

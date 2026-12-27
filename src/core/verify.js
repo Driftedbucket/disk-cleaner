@@ -7,11 +7,13 @@ const { createGit } = require('./git');
 const { survey } = require('./measure');
 const { contains, isRealFolder, realOrSame } = require('./paths');
 const { matchRule } = require('./rules');
+const { cautionFor } = require('./scan');
 
 const no = (reason) => ({ ok: false, reason });
 
 // The last word before a folder is deleted. Nothing is taken from the item but its path and rule, and
-// nothing is remembered from the scan: every rule is applied again to what is on the disk now.
+// nothing is remembered from the scan: every rule is applied again to what is on the disk now. The
+// item's caution can only add a refusal: a warning that was never shown cannot have been weighed.
 // Anything unexpected is a refusal.
 async function verifyItem(item, options) {
   try {
@@ -21,7 +23,7 @@ async function verifyItem(item, options) {
   }
 }
 
-async function check({ path: full, rule }, {
+async function check({ path: full, rule, caution: shown = null }, {
   roots = [], home = os.homedir(), env = process.env, platform = process.platform, ignore = [], git = createGit({ platform }),
 }) {
   if (typeof full !== 'string' || typeof rule !== 'string') return no('This is not a folder from the list.');
@@ -34,7 +36,8 @@ async function check({ path: full, rule }, {
   if (real !== full) return no('The path leads somewhere else than when it was listed.');
 
   const caches = await findCaches({ home, env, platform, roots, ignore });
-  if (caches.some((cache) => cache.path === full && cache.rule === rule)) return { ok: true };
+  const cache = caches.find((c) => c.path === full && c.rule === rule);
+  if (cache) return askGit({ kind: 'cache', caution: cache.caution });
 
   const bounds = await createBounds({ roots, home, ignore, platform });
   const root = await openRoot(full, bounds, platform);
@@ -46,14 +49,21 @@ async function check({ path: full, rule }, {
   const match = await matchRule({ parent, name, beside: await look(parent) || [], root, look });
   if (match?.rule !== rule) return no('The project no longer shows that this folder can be rebuilt.');
 
-  const { hasRepo, hasMount, unreadable } = await survey(full);
+  const inside = await survey(full);
+  const { hasRepo, hasMount, unreadable } = inside;
   if (hasRepo) return no('There is a git repo inside.');
   if (hasMount) return no('Another disk or folder is mounted inside.');
   if (unreadable) return no('Some folders inside could not be read, so they could not be checked.');
 
-  const answer = (await git.classify([full])).get(full);
-  if (answer.tracked) return no('Git tracks files in here.');
-  return { ok: true };
+  return askGit(match, inside);
+
+  async function askGit(found, surveyed) {
+    const answer = (await git.classify([full])).get(full);
+    if (answer.tracked) return no('Git tracks files in here.');
+    const caution = cautionFor(found, answer, surveyed);
+    if (caution && caution !== shown) return no(`${caution} The list did not say so yet: scan again first.`);
+    return { ok: true };
+  }
 }
 
 // A root from which a scan could walk to the folder. Null when every way passes through a folder

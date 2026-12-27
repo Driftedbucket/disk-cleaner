@@ -77,7 +77,6 @@ function createStore({ getSettings, onUpdate = () => {}, throttleMs = 200, now =
   function beginScan() {
     if (cleaning) throw new Error('Cannot scan while cleaning.');
     const mine = { progress: null };
-    const seen = new Set();
     const current = () => scan === mine;
     scan = mine;
     error = null;
@@ -93,7 +92,6 @@ function createStore({ getSettings, onUpdate = () => {}, throttleMs = 200, now =
     return {
       onItem(item) {
         if (!current()) return;
-        seen.add(item.id);
         const known = items.get(item.id);
         if (item.status === 'measuring' && known && measured(known)) return;
         items.set(item.id, item);
@@ -106,11 +104,9 @@ function createStore({ getSettings, onUpdate = () => {}, throttleMs = 200, now =
       },
       finish(found = []) {
         if (!current()) return;
-        for (const item of found) {
-          seen.add(item.id);
-          items.set(item.id, item);
-        }
-        for (const id of items.keys()) if (!seen.has(id)) items.delete(id);
+        // The result alone counts: a scan may drop a folder after showing it, as when it holds a repo.
+        items.clear();
+        for (const item of found) items.set(item.id, item);
         lastScan = now();
         end();
       },
@@ -148,9 +144,9 @@ function createStore({ getSettings, onUpdate = () => {}, throttleMs = 200, now =
   }
 
   function finishItem(id, result) {
+    freed += result.freed || 0;
     const item = items.get(id);
     if (!item) return;
-    freed += result.freed || 0;
     if (result.ok || result.gone || result.left) items.delete(id);
     else items.set(id, { ...item, status: 'ready', error: result.message });
     if (result.left) {

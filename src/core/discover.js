@@ -1,6 +1,6 @@
 const fsp = require('fs/promises');
 const path = require('path');
-const { contains, isFolder, isRealFolder, keyOf, overlaps, realOrSame, throwIfAborted } = require('./paths');
+const { contains, isFolder, isMisread, isRealFolder, keyOf, overlaps, realOrSame, throwIfAborted } = require('./paths');
 const { matchRule, mayMatch } = require('./rules');
 
 // Deep enough for a mobile app inside a monorepo inside a folder of projects.
@@ -60,6 +60,7 @@ async function createBounds({ roots, home, ignore = [], platform = process.platf
         && (!inDotFolder(parent) || realRoots.includes(parent))
         && parent !== path.parse(full).root
         && !isInstalled(full)
+        && !isMisread(full, platform)
         && ![realHome, ...realRoots].some((kept) => contains(full, kept, platform))
         && !ignored.some((p) => overlaps(p, full, platform));
     },

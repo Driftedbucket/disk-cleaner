@@ -1,6 +1,6 @@
 const fsp = require('fs/promises');
 const path = require('path');
-const { contains, isRealFolder, keyOf, overlaps, realOrSame } = require('./paths');
+const { contains, isMisread, isRealFolder, keyOf, overlaps, realOrSame } = require('./paths');
 const { LEFTOVER, LEFTOVER_RESTORE } = require('./rules');
 
 // The shared caches of developer tools: where each tool keeps one, and what must lie inside before
@@ -56,7 +56,7 @@ const CACHES = [
     at: ({ join, env, local, xdgCache, windows }) => [env('UV_CACHE_DIR'), windows ? join(local, 'uv', 'cache') : join(xdgCache, 'uv')],
   },
   {
-    id: 'poetry-cache', tool: 'Poetry', inside: any(/^repositories$/),
+    id: 'poetry-cache', tool: 'Poetry', inside: only(/^repositories$/),
     at: (place) => poetry(place).map((dir) => place.join(dir, 'cache')),
   },
   {
@@ -85,7 +85,8 @@ const CACHES = [
         const [version] = await look(join(dir, name)) || [];
         if (!version || !(await look(join(dir, name, version)) || []).includes('.nupkg.metadata')) return false;
       }
-      return sample.length > 0;
+      const versions = await Promise.all(list.filter((name) => !name.startsWith('.')).map((name) => look(join(dir, name))));
+      return sample.length > 0 && versions.every((names) => names?.every((name) => /^\d+\.\d/.test(name)));
     },
     at: ({ join, env, home }) => [env('NUGET_PACKAGES'), join(home, '.nuget', 'packages')],
   },
@@ -123,7 +124,10 @@ const CACHES = [
     at: ({ join, env, local, caches, windows }) => [env('electron_config_cache'), windows ? join(local, 'electron', 'Cache') : join(caches, 'electron')],
   },
   {
-    id: 'electron-builder-cache', tool: 'electron-builder', inside: any(/^(nsis|winCodeSign|appimage|fpm|wine|dmg|snap)(-|$)/i),
+    id: 'electron-builder-cache', tool: 'electron-builder', inside: both(
+      any(/^(nsis|winCodeSign|appimage|fpm|wine|dmg|snap)(-|$)/i),
+      only(/^(downloads|(nsis|winCodeSign|win-codesign|appimage|fpm|wine|dmg|snap|squirrel|wix|zstd|7zip|linux-tools)([-@.].*)?)$/i),
+    ),
     at: ({ join, env, local, caches, windows }) => [
       env('ELECTRON_BUILDER_CACHE'), windows ? join(local, 'electron-builder', 'Cache') : join(caches, 'electron-builder'),
     ],
@@ -210,6 +214,7 @@ async function findCaches({ home, env = process.env, platform = process.platform
   const guarded = protectedFolders({ home: realHome, platform });
 
   const safe = (dir) => dir !== path.dirname(dir)
+    && !isMisread(dir, platform)
     && !guarded.has(keyOf(dir, platform))
     && ![realHome, ...realRoots].some((kept) => contains(dir, kept, platform))
     && !realIgnored.some((ignored) => overlaps(dir, ignored, platform));

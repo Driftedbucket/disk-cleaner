@@ -12,10 +12,12 @@ const PROGRESS_MS = 100;
 const NO_REPO = 'Not in a git repo, so check that nothing here was written by hand.';
 const NOT_IGNORED = 'Git does not ignore this folder, so check that nothing here was written by hand.';
 const GIT_SILENT = 'Git could not say whether it knows this folder, so check before deleting.';
+const KEEPSAKE = 'Holds a database or an .env file, which a build may not bring back.';
 const UNREADABLE = 'Some files could not be read.';
 
 // One warning is all a row has room for; the gravest goes first.
-function cautionFor({ kind, caution }, git) {
+function cautionFor({ kind, caution }, git, { hasKeepsake = false } = {}) {
+  if (kind === 'build' && hasKeepsake) return KEEPSAKE;
   if (git.tracked === null) return GIT_SILENT;
   if (kind === 'build' && git.ignored === null) return GIT_SILENT;
   if (kind === 'build' && !git.repo) return NO_REPO;
@@ -49,8 +51,13 @@ async function scan({
   }
 
   const caches = await findCaches({ home, env, platform, roots, ignore });
+  // A variable can put a cache inside a repo, where Yarn's is often committed.
+  const known = await git.classify(caches.map((c) => c.path), { signal });
   await Promise.all(caches.map(async (cache) => {
-    const item = describe({ ...cache, lastUsed: await cacheLastUsed(cache.path, { now, signal }) });
+    const answer = known.get(cache.path);
+    if (answer.tracked) return;
+    const caution = cautionFor({ kind: 'cache', caution: cache.caution }, answer);
+    const item = describe({ ...cache, caution, lastUsed: await cacheLastUsed(cache.path, { now, signal }) });
     items.push(item);
     show(item);
   }));
@@ -62,6 +69,7 @@ async function scan({
     report({ current: c.path });
     return survey(c.path, { signal });
   });
+  const surveyed = new Map(candidates.map((c, i) => [c.path, surveys[i]]));
   const whole = candidates.filter((c, i) => !surveys[i].hasRepo && !surveys[i].hasMount);
   const answers = await git.classify(whole.map((c) => c.path), { signal });
 
@@ -77,7 +85,7 @@ async function scan({
     if (answer.tracked) return;
     const root = projectRoot(full, answer.repo);
     const project = { name: path.basename(root) || root, root };
-    const item = describe({ ...match, path: full, name, project, caution: cautionFor(match, answer), lastUsed: await usedAt(root) });
+    const item = describe({ ...match, path: full, name, project, caution: cautionFor(match, answer, surveyed.get(full)), lastUsed: await usedAt(root) });
     items.push(item);
     if (match.minBytes) quiet.set(item, match.minBytes);
     else show(item);
@@ -108,4 +116,4 @@ async function scan({
   return items.filter((item) => !dropped.has(item)).sort((a, b) => b.bytes - a.bytes);
 }
 
-module.exports = { scan };
+module.exports = { cautionFor, scan };

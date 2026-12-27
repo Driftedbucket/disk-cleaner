@@ -131,6 +131,20 @@ test('an engine that throws does not leave the clean open', async (t) => {
   assert.equal(session.state().items[0].status, 'ready');
 });
 
+test('a change of settings counts for the folders of a batch still waiting', async (t) => {
+  const { session, scanned, engine, cleans, a, b } = setup(t);
+  await scanned(a, b);
+  engine.answer = (it) => {
+    if (it.id === a.id) {
+      session.ignoreItem(b.id);
+      session.setToTrash(true);
+    }
+    return { ok: true, message: '', freed: 0 };
+  };
+  await session.clean([a.id, b.id]);
+  assert.deepEqual(cleans.map((c) => [c.options.ignore, c.options.toTrash]), [[[], false], [[b.path], true]]);
+});
+
 test('uses the bin when set to', async (t) => {
   const { session, scanned, cleans, a } = setup(t);
   await scanned(a);

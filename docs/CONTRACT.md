@@ -21,7 +21,7 @@ These outrank every feature.
 
 1. **Only what can be rebuilt.** A folder is listed only when a rule matches its name *and* evidence
    beside it (`node_modules` needs a `package.json` beside it). A name alone is never enough.
-2. **Never tracked files.** A project folder with any file tracked by git is not listed.
+2. **Never tracked files.** A folder with any file tracked by git is not listed, a shared cache included.
 3. **Never a nested repository.** A project folder holding a `.git` anywhere inside is not listed.
 4. **Links are never followed** and never listed: symlinks, and Windows junctions. Deleting a folder
    removes a link inside it, never what the link points at.
@@ -82,13 +82,15 @@ const { verifyItem } = require('./verify');
 await verifyItem(item, { roots, ignore, home, env, platform })   // -> { ok: true } | { ok: false, reason }
 // Applies every safety rule again from scratch, straight from the disk. It trusts nothing in the
 // item but its path and rule: the path must be inside a root, or be a known cache location.
+// A caution that applies now and is not the item's own is a refusal: the user has not seen it.
 
 const { measure } = require('./measure');
 await measure(folder, { signal })                        // -> { bytes, files, hasRepo, hasMount, unreadable }
 ```
 
 The walk stops at a matched folder and does not look inside it. It also skips `.git`, and in the
-home folder `AppData` and `Library`. A build folder outside git gets a `caution`. A git that is missing
+home folder `AppData` and `Library`. A build folder outside git gets a `caution`, and so does one that
+holds a database or an `.env` file at any depth. A git that is missing
 or fails counts as "not known", never as "not tracked": the item gets a `caution`.
 Git runs through `execFile`, never a shell, with `-c core.fsmonitor=false`,
 `GIT_OPTIONAL_LOCKS=0` and no inherited `GIT_DIR`-style variables.

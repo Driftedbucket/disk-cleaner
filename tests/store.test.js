@@ -92,6 +92,16 @@ test('keeps known sizes during a rescan and drops what it no longer finds', (t) 
   assert.deepEqual(store.latest().items.map((i) => i.bytes), [70]);
 });
 
+test('an item shown on the way but missing from the result goes', (t) => {
+  const { store } = setup(t);
+  scanned(store, item('repo'), item('b'));
+  const scan = store.beginScan();
+  scan.onItem(measuring('repo'));
+  scan.onItem(item('new'));
+  scan.finish([item('b')]);
+  assert.deepEqual(projects(store), ['b']);
+});
+
 test('a stopped scan keeps what was measured and drops the rest', (t) => {
   const { store } = setup(t);
   const scan = store.beginScan();
@@ -150,6 +160,16 @@ test('cleaned items leave the list and count as freed', (t) => {
   store.endClean();
   assert.deepEqual(projects(store), ['b']);
   assert.equal(store.latest().freed, 100);
+});
+
+test('space freed counts even when the root was removed meanwhile', (t) => {
+  const { store } = setup(t);
+  const a = item('a');
+  scanned(store, a);
+  store.beginClean([a.id]);
+  store.dropInside(base);
+  store.finishItem(a.id, { ok: true, message: 'Deleted.', freed: 100 });
+  assert.deepEqual([store.latest().freed, store.latest().items], [100, []]);
 });
 
 test('a failed clean goes back to ready with the message, and forgets it when tried again', (t) => {

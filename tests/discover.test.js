@@ -33,6 +33,14 @@ test('never lists a root or a folder that holds one', async (t) => {
   assert.deepEqual(await find(base, { roots: ['code', 'code/shop/node_modules/mine'] }), []);
 });
 
+test('nothing directly on a bare drive is listed', async (t) => {
+  const base = makeTree(t, ['home/']);
+  const { root } = path.parse(base);
+  const bounds = await createBounds({ roots: [root], home: path.join(base, 'home') });
+  assert.equal(bounds.mayList(path.join(root, 'node_modules')), false);
+  assert.equal(bounds.mayList(path.join(root, 'shop', 'node_modules')), true);
+});
+
 test('neither follows nor lists links', async (t) => {
   const base = makeTree(t, ['code/shop/package.json', ...project('other')]);
   linkFolder(path.join(base, 'other/node_modules'), path.join(base, 'code/shop/node_modules'));

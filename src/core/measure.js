@@ -5,10 +5,16 @@ const { leadsElsewhere, throwIfAborted } = require('./paths');
 // Node's own pool runs four file calls at a time; a few more waiting keeps it busy.
 const CONCURRENCY = 32;
 
+// Files a running program or its owner leaves in a build folder, and no build brings back: a server
+// started from dist keeps its database there, and .NET puts SQLite files beside the program in bin.
+const KEEPSAKE = /^\.env(\..+)?$|\.(sqlite3?|db|mdf)$/i;
+const NO_KEEPSAKE = /^thumbs\.db$|\.(example|sample|template)$/i;
+
 // Walks everything inside a folder without following links.
 // `sizes: false` only lists folders, which is much cheaper, and stops at the first .git.
 function walk(folder, { signal, sizes, fs: disk = fs, platform = process.platform }) {
   const total = { bytes: 0, files: 0, hasRepo: false, hasMount: false, unreadable: 0 };
+  let hasKeepsake = false;
   const linked = new Map(); // files with several names, by file number
   const queue = [{ full: folder, dir: true, top: true }];
   let device = null;
@@ -31,7 +37,7 @@ function walk(folder, { signal, sizes, fs: disk = fs, platform = process.platfor
         return;
       }
       if (total.hasRepo && !sizes) {
-        settle(resolve, total);
+        settle(resolve, { ...total, hasKeepsake });
         return;
       }
       while (active < CONCURRENCY && queue.length) {
@@ -40,7 +46,7 @@ function walk(folder, { signal, sizes, fs: disk = fs, platform = process.platfor
         if (next.top || !next.dir || next.check) stat(next);
         else list(next.full);
       }
-      if (!active) settle(resolve, total);
+      if (!active) settle(resolve, { ...total, hasKeepsake });
     }
 
     function done() {
@@ -63,6 +69,8 @@ function walk(folder, { signal, sizes, fs: disk = fs, platform = process.platfor
 
     function add(dir, entry) {
       if (entry.name.toLowerCase() === '.git') total.hasRepo = true;
+      if (KEEPSAKE.test(entry.name) && !NO_KEEPSAKE.test(entry.name) && !entry.isDirectory()
+        && !path.relative(folder, dir).split(path.sep).includes('node_modules')) hasKeepsake = true;
       const full = path.join(dir, entry.name);
       if (entry.isDirectory() && !entry.isSymbolicLink()) {
         // Windows marks a mounted drive as a link; elsewhere it looks like any other folder.
@@ -122,13 +130,14 @@ const allocated = (stats) => (stats.blocks === undefined ? Number(stats.size) : 
 
 // What deleting the folder would free. `unreadable` counts files and folders that could not be read.
 async function measure(folder, { signal, ...options } = {}) {
-  return walk(folder, { signal, ...options, sizes: true });
+  const { bytes, files, hasRepo, hasMount, unreadable } = await walk(folder, { signal, ...options, sizes: true });
+  return { bytes, files, hasRepo, hasMount, unreadable };
 }
 
-// The part of `measure` that decides whether a folder may be listed at all.
+// What decides whether a folder may be listed at all, and with what warning.
 async function survey(folder, { signal, ...options } = {}) {
-  const { hasRepo, hasMount, unreadable } = await walk(folder, { signal, ...options, sizes: false });
-  return { hasRepo, hasMount, unreadable };
+  const { hasRepo, hasMount, hasKeepsake, unreadable } = await walk(folder, { signal, ...options, sizes: false });
+  return { hasRepo, hasMount, hasKeepsake, unreadable };
 }
 
 module.exports = { measure, survey };
