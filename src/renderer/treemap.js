@@ -2,7 +2,8 @@
 // nothing of canvases. Loaded as a plain script in the page and with require() in tests.
 (function (root) {
   // Squarified treemap (Bruls, Huizing, van Wijk): rows are filled along the shorter side for as
-  // long as that brings the boxes closer to square. `values` come largest first, all above zero.
+  // long as that brings the boxes closer to square. `values` are all above zero and come largest
+  // first, though the last may be any size: that is the shared box.
   function squarify(values, { x, y, w, h }) {
     const out = [];
     const total = values.reduce((a, b) => a + b, 0);
@@ -14,10 +15,14 @@
       let end = i;
       let area = 0;
       let best = Infinity;
+      let lo = Infinity;
+      let hi = 0;
       while (end < values.length) {
         const next = area + values[end] * scale;
-        // The worst shape in a row is always its first (largest) or last (smallest) box.
-        const worst = Math.max((side * side * values[i] * scale) / (next * next), (next * next) / (side * side * values[end] * scale));
+        // The worst shape in a row is always its largest or its smallest box.
+        lo = Math.min(lo, values[end] * scale);
+        hi = Math.max(hi, values[end] * scale);
+        const worst = Math.max((side * side * hi) / (next * next), (next * next) / (side * side * lo));
         if (worst > best) break;
         best = worst;
         area = next;
@@ -37,7 +42,7 @@
 
   // How many of the largest get a box of their own. The rest share one, which is itself never
   // smaller than `minArea`: it takes in more of the tail until it is.
-  function splitTail(values, area, { minArea = 1100, max = 48 } = {}) {
+  function splitTail(values, area, { minArea = 1000, max = 48 } = {}) {
     const total = values.reduce((a, b) => a + b, 0);
     if (!(total > 0)) return 0;
     const px = area / total;
@@ -63,7 +68,6 @@
     const rest = list.slice(keep);
     const entries = list.slice(0, keep).map((item) => ({ id: item.id, item, bytes: item.bytes }));
     if (rest.length) entries.push({ id: `group:${depth}`, group: rest, bytes: rest.reduce((n, i) => n + i.bytes, 0) });
-    entries.sort((a, b) => b.bytes - a.bytes);
     const rects = squarify(entries.map((e) => e.bytes), rect);
     return { level: depth, boxes: entries.map((e, i) => ({ ...e, ...rects[i] })) };
   }

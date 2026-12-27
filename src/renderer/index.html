@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'">
+  <title>disk-cleaner</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand">
+      <img class="logo" src="../../assets/logo.svg" alt="" width="44" height="44">
+      <div class="brand-text">
+        <h1>disk-cleaner <span id="demo" class="demo" hidden>Demo</span></h1>
+        <p id="summary">Looking for old folders</p>
+      </div>
+    </div>
+    <div class="tools">
+      <div class="search">
+        <input id="search" type="search" placeholder="Project, folder or tool" aria-label="Find by project, folder or tool" autocomplete="off" spellcheck="false">
+        <kbd aria-hidden="true">/</kbd>
+      </div>
+      <button id="rescan" class="btn" type="button">Rescan</button>
+      <button id="open-settings" class="btn" type="button">Settings</button>
+    </div>
+  </header>
+
+  <div id="disk" class="disk" hidden>
+    <div class="gauge" aria-hidden="true"><i class="stays"></i><i class="could"></i><i class="picked"></i></div>
+    <p id="disk-text"></p>
+  </div>
+
+  <div class="deck">
+    <aside class="attic-pane" aria-label="Attic">
+      <!-- Decoration: everything the attic shows is also in the list. -->
+      <div class="attic" aria-hidden="true">
+        <canvas id="room"></canvas>
+        <canvas id="air"></canvas>
+        <p id="freed" class="freed" hidden><strong></strong> freed</p>
+        <p id="scan-read" class="scan-read" hidden></p>
+        <div id="tip" class="tip" hidden><strong></strong><span></span></div>
+      </div>
+      <button id="attic-back" class="btn small attic-back" type="button" hidden>Back to the big boxes</button>
+      <ul id="legend" class="legend" aria-label="What the tape means">
+        <li><i aria-hidden="true" class="box dependencies"></i>Dependencies</li>
+        <li><i aria-hidden="true" class="box build"></i>Build</li>
+        <li><i aria-hidden="true" class="box cache"></i>Cache</li>
+        <li><svg class="web" aria-hidden="true" viewBox="0 0 16 16"><path d="M15 1H1.500M15 1v13.500M15 1 5.500 10.500M9 1q1 5 6 6M4.500 1Q6 10 15 11.500"/></svg><span id="legend-old">Untouched 30+ days</span></li>
+      </ul>
+    </aside>
+
+    <section class="list-pane">
+      <main id="main">
+        <div id="chips" class="chips" role="group" aria-label="Show"></div>
+        <p id="notice" class="notice" role="alert" hidden></p>
+        <p id="verdict" class="verdict" hidden></p>
+        <section id="empty" class="empty" hidden>
+          <h2></h2>
+          <p></p>
+          <div class="empty-actions">
+            <button class="btn primary" type="button" data-act="addRoot">Add folder</button>
+            <button class="btn" type="button" data-act="rescan">Rescan</button>
+          </div>
+        </section>
+        <ul id="list" class="list" aria-label="Folders that can go"></ul>
+      </main>
+      <footer id="bar" class="bar" aria-label="Clean" hidden>
+        <p id="bar-note" class="bar-note" hidden></p>
+        <button id="pick-old" class="btn" type="button">Select all old</button>
+        <button id="pick-none" class="btn quiet" type="button">Clear</button>
+        <button id="clean" class="btn primary" type="button" disabled>Clean</button>
+      </footer>
+    </section>
+  </div>
+
+  <dialog id="confirm" class="panel confirm" aria-labelledby="confirm-title" aria-describedby="confirm-what">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-what" class="confirm-what"></p>
+    <div class="confirm-body">
+      <section class="cautions">
+        <h3>Look at these first</h3>
+        <ul></ul>
+      </section>
+      <p class="synced"></p>
+      <p class="downloads"></p>
+      <ul class="going" tabindex="0" aria-label="Folders to clean"></ul>
+    </div>
+    <div class="confirm-actions">
+      <button class="btn cancel" type="button">Cancel</button>
+      <button class="btn danger go" type="button"></button>
+    </div>
+  </dialog>
+
+  <dialog id="settings" class="panel" aria-labelledby="settings-title">
+    <div class="panel-head">
+      <h2 id="settings-title">Settings</h2>
+      <button class="btn close" type="button">Done</button>
+    </div>
+    <section>
+      <h3>Folders to look in</h3>
+      <p class="hint">Shared caches in the home folder, such as npm’s and Gradle’s, are always looked at.</p>
+      <ul class="paths roots"></ul>
+      <p class="roots-empty hint">No folders yet. Add the one where you keep your code.</p>
+      <button class="btn add-root" type="button">Add folder</button>
+    </section>
+    <section>
+      <h3><label for="old-days">Old after</label></h3>
+      <p class="hint" id="old-hint">A folder counts as old when its project has not been worked on for this long.</p>
+      <p class="days"><input id="old-days" type="number" min="1" max="3650" step="1" inputmode="numeric" aria-describedby="old-hint"> days</p>
+    </section>
+    <section>
+      <h3>When cleaning</h3>
+      <label class="switch"><input id="to-trash" type="checkbox"> <span></span></label>
+      <p class="hint" id="trash-hint"></p>
+    </section>
+    <section class="hidden-ones">
+      <h3>Not shown again</h3>
+      <ul class="paths ignored"></ul>
+      <p class="ignored-empty hint">Folders hidden from the list are kept here, so they can be brought back.</p>
+    </section>
+  </dialog>
+
+  <p id="say" class="sr-only" role="status" aria-live="polite"></p>
+  <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+
+  <script src="view-helpers.js"></script>
+  <script src="treemap.js"></script>
+  <script src="dom.js"></script>
+  <script src="toasts.js"></script>
+  <script src="attic-art.js"></script>
+  <script src="attic.js"></script>
+  <script src="list.js"></script>
+  <script src="dialog.js"></script>
+  <script src="settings.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

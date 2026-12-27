@@ -15,8 +15,7 @@
     const units = ['B', 'KB', 'MB', 'GB', 'TB'];
     let u = 0;
     let v = n;
-    while (v >= 1024 && u < units.length - 1) { v /= 1024; u++; }
-    if (Math.round(v) >= 1024 && u < units.length - 1) { v /= 1024; u++; }
+    while (v >= 999.5 && u < units.length - 1) { v /= 1024; u++; }
     const figures = u >= 3 ? (v < 100 ? 1 : 0) : u === 2 && v < 10 ? 1 : 0;
     return `${v.toFixed(figures).replace(/\.0$/, '')} ${units[u]}`;
   }
@@ -124,6 +123,10 @@
 
   const sum = (items) => items.reduce((n, i) => n + (i.bytes || 0), 0);
 
+  // Deleting inside a synced folder deletes the copy online as well. A work account's folder is
+  // called "OneDrive - Company".
+  const inOneDrive = (item) => /[\\/]OneDrive( - [^\\/]+)?[\\/]/i.test(item.path);
+
   // Everything the confirmation has to say.
   function cleanPlan(items) {
     return {
@@ -131,6 +134,7 @@
       bytes: sum(items),
       cautions: items.filter((i) => i.caution),
       downloads: items.filter((i) => i.restore && i.restore.download),
+      synced: items.filter(inOneDrive),
     };
   }
 
@@ -161,8 +165,8 @@
     if (!summary.count) return state.error ? 'The last scan did not finish' : 'Nothing to clear out';
     const days = plural(settings.oldDays, 'day');
     if (!summary.oldCount) return `Could free ${bytes(summary.bytes)}, all of it used in the last ${days}`;
-    if (summary.oldCount === summary.count) return `Could free ${bytes(summary.bytes)}, all of it untouched for ${days} or more`;
-    return `Could free ${bytes(summary.bytes)}, ${bytes(summary.oldBytes)} of it untouched for ${days} or more`;
+    if (summary.oldCount === summary.count) return `Could free ${bytes(summary.bytes)}, all of it untouched for ${settings.oldDays}+ days`;
+    return `Could free ${bytes(summary.bytes)}, ${bytes(summary.oldBytes)} of it untouched for ${settings.oldDays}+ days`;
   }
 
   // The disk as shares of its size: used and staying, could go, ticked to go, free.
