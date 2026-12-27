@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { test } = require('node:test');
 const { cacheLocations, findCaches } = require('../src/core/caches');
-const { linkFolder, makeTree, windows } = require('./helpers/tree');
+const { addFiles, linkFolder, makeTree, windows } = require('./helpers/tree');
 
 const at = (id, options) => cacheLocations(options).filter(({ cache }) => cache.id === id).map(({ dir }) => dir);
 const homeNpm = windows ? 'home/AppData/Local/npm-cache' : 'home/.npm';
@@ -55,6 +55,17 @@ test('one stranger in a folder named by a variable keeps it off the list', async
   const listed = async (name) => (await find(base, { env: { YARN_CACHE_FOLDER: path.join(base, name) } })).length;
   assert.equal(await listed('good'), 1);
   assert.equal(await listed('mixed'), 0);
+});
+
+test('nor does one real mark make up for strangers in a folder named by a variable', async (t) => {
+  const packages = Array.from({ length: 9 }, (_, i) => `nuget/a${i}/1.0.0/.nupkg.metadata`);
+  const base = makeTree(t, ['home/', 'poetry/cache/repositories/x', 'builder/nsis-3.0.4.1/x', 'builder/7zip@1.0.0/x', 'builder/downloads/x', ...packages]);
+  const env = Object.fromEntries([['POETRY_CACHE_DIR', 'poetry'], ['ELECTRON_BUILDER_CACHE', 'builder'], ['NUGET_PACKAGES', 'nuget']]
+    .map(([name, dir]) => [name, path.join(base, dir)]));
+  const rules = async () => (await find(base, { env })).map((c) => c.rule).sort();
+  assert.deepEqual(await rules(), ['electron-builder-cache', 'nuget-packages', 'poetry-cache']);
+  addFiles(base, ['poetry/cache/holiday.jpg', 'builder/thesis.docx', 'nuget/thesis/chapter1.docx']);
+  assert.deepEqual(await rules(), []);
 });
 
 test('does not list a cache that is a link, or is ignored', async (t) => {
