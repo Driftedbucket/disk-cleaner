@@ -16,7 +16,7 @@
       const name = el('span', 'name');
       const project = el('b');
       const folder = el('span');
-      const path = el('span', 'path');
+      const place = el('span', 'path');
       const back = el('span', 'back');
       const what = el('span');
       const download = el('span', 'download');
@@ -32,20 +32,20 @@
       tick.type = 'checkbox';
       mark.setAttribute('aria-hidden', 'true');
       track.setAttribute('aria-hidden', 'true');
-      path.id = `path-${item.id}`;
+      place.id = `place-${item.id}`;
       back.id = `back-${item.id}`;
       caution.id = `caution-${item.id}`;
       error.id = `error-${item.id}`;
-      tick.setAttribute('aria-describedby', [path, back, caution, error].map((n) => n.id).join(' '));
+      tick.setAttribute('aria-describedby', [place, back, caution, error].map((n) => n.id).join(' '));
       download.append(icon('download'), 'needs a download');
       name.append(project, folder);
       back.append(what, download);
       track.append(fill);
-      main.append(name, path, back, caution, error);
+      main.append(name, place, back, caution, error);
       amount.append(size, track, when);
       label.append(tick, mark, main, amount);
 
-      const entry = { row, tick, mark, project, folder, path, what, download, caution, error, size, fill, when, item: null, key: '' };
+      const entry = { row, tick, mark, project, folder, place, what, download, caution, error, size, fill, when, item: null, key: '' };
       entry.open = button('act', undefined, () => onOpen(entry.item));
       entry.open.append(icon('folder'));
       entry.open.title = 'Open folder';
@@ -62,8 +62,6 @@
       row.addEventListener('focusout', () => onHover(entry.item.id, false));
       return entry;
     }
-
-    const KIND_WORDS = { dependencies: 'dependencies', build: 'build', cache: 'cache' };
 
     function updateRow(entry, item, { now, home, largest, selected, selectable }) {
       const picked = selected.has(item.id) && selectable;
@@ -84,11 +82,10 @@
       entry.mark.className = `box ${item.kind}`;
       setText(entry.project, view.title(item));
       setText(entry.folder, item.project ? item.name : '');
-      setText(entry.path, view.shortPath(item.path, home));
-      entry.path.title = item.path;
+      setText(entry.place, view.placeText(item, home));
+      entry.place.title = item.path;
       const how = item.restore ? item.restore.how : '';
-      const tool = item.project ? `${item.tool} ${KIND_WORDS[item.kind]}. ` : '';
-      setText(entry.what, `${tool}${how ? `To get it back: ${how}` : ''}`);
+      setText(entry.what, how ? `To get it back: ${how}` : '');
       entry.download.hidden = !(item.restore && item.restore.download);
       setText(entry.caution, item.caution || '');
       entry.caution.hidden = !item.caution;

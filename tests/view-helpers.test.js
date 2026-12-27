@@ -61,6 +61,12 @@ test('paths are shortened from the home folder only', () => {
   assert.equal(view.shortPath('D:\\work', home), 'D:\\work');
 });
 
+test('a place names the tool and the folder around it', () => {
+  const home = 'C:\\Users\\you';
+  assert.equal(view.placeText(item('shop'), home), 'npm dependencies in ~/code/shop');
+  assert.equal(view.placeText(item('x', { project: null, path: 'C:\\Users\\you\\.gradle\\caches' }), home), '~/.gradle/caches');
+});
+
 test('search looks at names, tools and either kind of slash', () => {
   const shop = item('shop');
   for (const q of ['', '  ', 'SHOP', 'code/shop', 'code\\shop', 'npm shop']) assert.ok(view.matches(shop, q), q);

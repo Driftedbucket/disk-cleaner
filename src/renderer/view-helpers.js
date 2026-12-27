@@ -66,10 +66,11 @@
     return `~${windows ? rest.replace(/\\/g, '/') : rest}`;
   }
 
-  function restoreText(item) {
-    const { how, download } = item.restore || {};
-    if (!how) return '';
-    return download ? `${how}, needs a download` : how;
+  // "npm dependencies in ~/code/shop". The folder's own name is already in the row's title.
+  function placeText(item, home) {
+    if (!item.project) return shortPath(item.path, home);
+    const parent = item.path.replace(/[\\/]+[^\\/]+[\\/]*$/, '');
+    return `${item.tool} ${item.kind} in ${shortPath(parent, home)}`;
   }
 
   const measured = (item) => item.bytes !== null && item.bytes !== undefined;
@@ -196,7 +197,7 @@
   }
 
   const api = {
-    DAY, KINDS, KIND_NAMES, FILTERS, plural, bytes, age, ageText, dust, title, fullTitle, shortPath, restoreText, measured,
+    DAY, KINDS, KIND_NAMES, FILTERS, plural, bytes, age, ageText, dust, title, fullTitle, shortPath, placeText, measured,
     inFilter, matches, filterCounts, canSelect, safeOld, chosen, prune, sum, cleanPlan, failures,
     binName, summaryLine, gauge, emptyState, cleanError,
   };

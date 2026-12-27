@@ -176,7 +176,7 @@
       const job = [...boxes.values()].find((b) => b.cleaning && !b.leaving);
       const home = perch();
       const size = art.clamp(plan.roof / 118, 0.8, 1.5);
-      const want = job ? { x: art.clamp(job.now.x + job.now.w / 2 - 16 * size, 20, plan.w - 44 * size), y: Math.max(plan.roof * 0.6, job.now.y + 4) } : home;
+      const want = job ? { x: art.clamp(job.now.x + job.now.w / 2 - 16 * size, 20, plan.w - 44 * size), y: Math.max(plan.roof * 0.6, job.now.y - 8 * size) } : home;
       const pull = quiet ? 1 : 1 - Math.exp(-dt / 170);
       const dx = want.x - spook.x;
       spook.x += dx * pull;

@@ -246,7 +246,7 @@
     } finally {
       cleaning = false;
       render();
-      if (document.activeElement === document.body) list.focusFirst();
+      if (document.activeElement === document.body) ($('clean').disabled ? $('pick-old') : $('clean')).focus();
     }
   }
 

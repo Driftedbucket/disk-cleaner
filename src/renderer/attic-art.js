@@ -218,7 +218,7 @@
         g.textAlign = 'left';
         return h - pad - 13;
       }
-      g.fillText(amount, x + pad, bottom - size * 0.08);
+      g.fillText(box.sizeText, x + pad, bottom - size * 0.08);
       let top = bottom - size * 0.98;
       const sub = Math.max(12, name * 0.78);
       if (box.sub && inner > 84 && h >= name + size + sub + pad * 2 + 30) {
@@ -236,7 +236,13 @@
     const middle = y + h / 2 + 5;
     g.font = '600 15px "Barlow Condensed", sans-serif';
     const wide = g.measureText(box.sizeText).width;
-    if (wide > inner) return h;
+    if (wide > inner) {
+      g.font = '600 13px "Barlow Condensed", sans-serif';
+      if (g.measureText(box.sizeText).width > w - 6) return h;
+      g.textAlign = 'center';
+      g.fillText(box.sizeText, x + w / 2, bottom);
+      return h - pad - 13;
+    }
     g.fillText(box.sizeText, x + w - pad - wide, h > 40 ? bottom : middle);
     const text = fitName(g, box.name, inner - wide - 8, 12);
     if (text) g.fillText(text, x + pad, h > 40 ? bottom : middle);
@@ -266,8 +272,9 @@
     g.fillStyle = 'rgb(44 26 60 / .13)';
     g.fillRect(x + w - clamp(w * 0.05, 2, 7), y, w, h);
 
+    let free = h;
     if (!b.dim) {
-      const free = label(g, b, x, y, w, h);
+      free = label(g, b, x, y, w, h);
       if (b.group) heap(g, x, y, w, free);
       else tape(g, b.kind, x, y, w, Math.min(free - 3, clamp(small * 0.42, 6, 74)));
     }
@@ -289,7 +296,7 @@
     g.lineWidth = 1.5;
     g.beginPath(); g.roundRect(x, y, w, h, r);
     g.stroke();
-    const badge = clamp(small * 0.2, 12, 20);
+    const badge = clamp(Math.min(small * 0.2, free - 9), 10, 20);
     if (b.caution && !b.dim && small > 26) flag(g, x + 6 + (b.selected ? badge + 4 : 0), y + 6, badge);
     if (b.selected || b.hailed) {
       g.globalAlpha = 1;
@@ -409,18 +416,33 @@
   }
 
   // Dust --------------------------------------------------------------------
+  // One soft ball of dust, drawn once and stamped wherever a cloud needs it.
+  const ball = document.createElement('canvas');
+  ball.width = ball.height = 96;
+  {
+    const g = ball.getContext('2d');
+    const soft = g.createRadialGradient(42, 38, 4, 48, 48, 48);
+    soft.addColorStop(0, 'rgb(243 236 240)');
+    soft.addColorStop(0.55, 'rgb(208 196 206 / .85)');
+    soft.addColorStop(1, 'rgb(178 164 184 / 0)');
+    g.fillStyle = soft;
+    g.fillRect(0, 0, 96, 96);
+  }
+
   // A cloud where a box stood: it swells, lifts and thins out. `t` runs from 0 to 1.
   function puff(g, p, t) {
     const ease = 1 - (1 - t) ** 3;
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * TAU + noise(i + p.seed) * 0.8;
-      const reach = 0.35 + noise(i + p.seed + 40) * 0.5;
+    g.save();
+    g.globalAlpha = 0.9 * (1 - t) ** 1.2;
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * TAU + noise(i + p.seed) * 0.8;
+      const reach = 0.12 + noise(i + p.seed + 40) * 0.5;
       const x = p.x + p.w / 2 + Math.cos(a) * p.w * reach * (0.55 + ease * 0.45);
       const y = p.y + p.h / 2 + Math.sin(a) * p.h * reach * (0.55 + ease * 0.45) - ease * 34;
-      const r = clamp(Math.min(p.w, p.h) * 0.24, 8, 38) * (0.5 + ease * (0.6 + noise(i + 7) * 0.5));
-      g.fillStyle = `rgb(${i % 3 ? '222 214 222' : '188 176 190'} / ${(0.7 * (1 - t) ** 1.3).toFixed(3)})`;
-      g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+      const r = clamp(Math.min(p.w, p.h) * 0.4, 13, 64) * (0.6 + ease * (0.5 + noise(i + 7) * 0.5));
+      g.drawImage(ball, x - r, y - r, r * 2, r * 2);
     }
+    g.restore();
   }
 
   function mote(g, x, y, r, alpha) {
