@@ -1,6 +1,6 @@
 const fsp = require('fs/promises');
 const path = require('path');
-const { contains, isRealFolder, keyOf, overlaps, realOrSame } = require('./paths');
+const { contains, isMisread, isRealFolder, keyOf, overlaps, realOrSame } = require('./paths');
 const { LEFTOVER, LEFTOVER_RESTORE } = require('./rules');
 
 // The shared caches of developer tools: where each tool keeps one, and what must lie inside before
@@ -210,6 +210,7 @@ async function findCaches({ home, env = process.env, platform = process.platform
   const guarded = protectedFolders({ home: realHome, platform });
 
   const safe = (dir) => dir !== path.dirname(dir)
+    && !isMisread(dir, platform)
     && !guarded.has(keyOf(dir, platform))
     && ![realHome, ...realRoots].some((kept) => contains(dir, kept, platform))
     && !realIgnored.some((ignored) => overlaps(dir, ignored, platform));

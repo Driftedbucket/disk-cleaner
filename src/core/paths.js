@@ -13,6 +13,10 @@ function contains(parent, child, platform = process.platform) {
 
 const overlaps = (a, b, platform) => contains(a, b, platform) || contains(b, a, platform);
 
+// Node keeps a dot or space at the end of a name, but Explorer, git and the Recycle Bin drop it and
+// would act on the folder without it.
+const isMisread = (p, platform = process.platform) => platform === 'win32' && /[. ](\\|$)/.test(p);
+
 const itemId = (p) => crypto.createHash('sha1').update(p).digest('hex').slice(0, 12);
 
 // The real path, with links and Windows short names (C:\Users\RUNNER~1) resolved, or the path as
@@ -61,4 +65,4 @@ async function mapLimit(list, limit, task) {
   return results;
 }
 
-module.exports = { keyOf, contains, overlaps, itemId, realOrSame, isFolder, isRealFolder, leadsElsewhere, throwIfAborted, mapLimit };
+module.exports = { keyOf, contains, overlaps, isMisread, itemId, realOrSame, isFolder, isRealFolder, leadsElsewhere, throwIfAborted, mapLimit };

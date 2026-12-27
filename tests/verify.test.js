@@ -78,6 +78,15 @@ test('refuses a folder mounted by volume name, or holding one', { skip: !windows
   assert.equal((await verify(modules)).ok, false);
 });
 
+test('neither lists nor accepts a path other Windows programs would read as a different one', { skip: !windows }, async (t) => {
+  // Explorer, git and the Recycle Bin drop the last dot, and would act on code/shop instead.
+  const { base, items, verify, modules } = await listed(t, ['code/shop./package.json', 'code/shop./node_modules/a.js']);
+  const dotted = path.join(base, 'code', 'shop.', 'node_modules');
+  assert.ok(fs.existsSync(path.join(dotted, 'a.js')) && !fs.existsSync(path.join(modules.path, 'a.js')), 'two folders');
+  assert.equal(items.some((i) => i.path === dotted), false);
+  assert.equal((await verify({ ...modules, path: dotted })).ok, false);
+});
+
 test('is not fooled by how a path is written', async (t) => {
   const { base, verify, modules } = await listed(t, ['outside/package.json', 'outside/node_modules/a.js']);
   const tricks = [
