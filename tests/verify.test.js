@@ -51,6 +51,24 @@ for (const [what, name, reason, change] of CHANGES) {
   });
 }
 
+test('refuses when a warning now applies that the list did not show', async (t) => {
+  const base = makeTree(t, SHOP);
+  const repo = path.join(base, 'code/shop');
+  makeRepo(repo, { ignore: ['node_modules/', 'dist/'] });
+  const options = { roots: [path.join(base, 'code')], ignore: [], home: path.join(base, 'home'), env: {}, platform: process.platform };
+  const items = await scan(options);
+  const [dist, modules] = ['dist', 'node_modules'].map((name) => items.find((i) => i.name === name));
+  assert.deepEqual(await verifyItem(dist, options), { ok: true });
+
+  const silent = { git: { classify: async (folders) => new Map(folders.map((f) => [f, { repo, tracked: null, ignored: false }])) } };
+  for (const item of [dist, modules]) assert.match((await verifyItem(item, { ...options, ...silent })).reason, /Git could not say/);
+  const [warned] = (await scan({ ...options, ...silent })).filter((i) => i.name === 'dist');
+  assert.deepEqual(await verifyItem(warned, { ...options, ...silent }), { ok: true }, 'the warning was shown');
+
+  fs.writeFileSync(path.join(repo, '.gitignore'), 'node_modules/');
+  assert.match((await verifyItem(dist, options)).reason, /does not ignore/);
+});
+
 test('refuses a folder mounted by volume name, or holding one', { skip: !windows }, async (t) => {
   const { base, verify, modules } = await listed(t, ['precious/a.txt']);
   mountFolder(path.join(base, 'precious'), path.join(modules.path, 'mounted'));

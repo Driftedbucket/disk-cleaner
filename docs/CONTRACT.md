@@ -82,6 +82,7 @@ const { verifyItem } = require('./verify');
 await verifyItem(item, { roots, ignore, home, env, platform })   // -> { ok: true } | { ok: false, reason }
 // Applies every safety rule again from scratch, straight from the disk. It trusts nothing in the
 // item but its path and rule: the path must be inside a root, or be a known cache location.
+// A caution that applies now and is not the item's own is a refusal: the user has not seen it.
 
 const { measure } = require('./measure');
 await measure(folder, { signal })                        // -> { bytes, files, hasRepo, hasMount, unreadable }

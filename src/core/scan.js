@@ -108,4 +108,4 @@ async function scan({
   return items.filter((item) => !dropped.has(item)).sort((a, b) => b.bytes - a.bytes);
 }
 
-module.exports = { scan };
+module.exports = { cautionFor, scan };
