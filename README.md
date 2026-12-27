@@ -57,6 +57,8 @@ on macOS and Linux the scanning and deleting are covered by automated tests.
 - **Lets you choose where to look.** By default it looks in the usual places that exist on your
   machine: `~/source/repos`, `~/code`, `~/projects`, `~/dev`, `~/Documents` and
   `~/OneDrive/Documents`.
+- **Lives in the tray.** Close the window and the tray still shows how much could be freed. Nothing
+  can be deleted from there. **Quit** in its menu ends the app.
 
 It scans when it starts, when you ask, and when you change the folders. There is no timer, because
 walking a disk is not free.
@@ -75,7 +77,8 @@ the known places in your home folder count.
 
 **What carries a warning.** A build folder outside git, or one git could not be asked about, says so.
 Nothing but its name and the files beside it shows that a tool made it, so look inside before you
-delete it.
+delete it. Build folders holding installers, databases, `.env` files or uploads carry one too. **Select
+all old** passes over everything with a warning.
 
 **What deleting does:**
 

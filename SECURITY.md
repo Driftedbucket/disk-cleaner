@@ -18,6 +18,8 @@ feature. [docs/CONTRACT.md](docs/CONTRACT.md) has the exact wording the code is 
 - **Only when you press the button, and confirm.** There is no schedule and no automatic cleaning.
 - **The window cannot choose a path.** It names items by id, and the main process looks them up in its
   own list.
+- **The window is locked down.** It runs sandboxed, without Node, under a content policy that allows
+  only the app's own files. It cannot navigate away, and the main process answers no other page.
 - **Nothing leaves your machine.** No telemetry, no accounts, no update checks. Settings are kept in
   `settings.json` in the app's user-data folder.
 
