@@ -215,6 +215,44 @@ test('puts back a folder that was swapped after the check', async (t) => {
   assert.deepEqual(fs.readdirSync(dir).sort(), ['moved-away', 'node_modules', 'package.json']);
 });
 
+test('a swapped folder that cannot go back is kept under a name no scan lists, and the message says where', async (t) => {
+  const { dir, folder, item } = project(t);
+  const verify = async () => {
+    fs.renameSync(folder, path.join(dir, 'moved-away'));
+    write(dir, { 'node_modules/mine.txt': 'not the folder that was checked' });
+    return { ok: true };
+  };
+  // Something takes the old name as soon as it is free, as a running install would.
+  const rename = async (from, to) => {
+    await fs.promises.rename(from, to);
+    if (from === folder) write(dir, { 'node_modules/new.txt': 'made meanwhile' });
+  };
+  const result = await cleaner({ verify, fsys: fakeFs({ rename }) }).clean(item);
+  const kept = `${folder}.kept-by-disk-cleaner`;
+  assert.equal(result.ok, false);
+  assert.ok(result.message.includes(kept), result.message);
+  assert.ok(fs.existsSync(path.join(kept, 'mine.txt')));
+  assert.ok(fs.existsSync(path.join(folder, 'new.txt')));
+});
+
+test('a swapped folder that cannot be renamed again is still named in the message', async (t) => {
+  const { dir, folder, item } = project(t);
+  const verify = async () => {
+    fs.renameSync(folder, path.join(dir, 'moved-away'));
+    write(dir, { 'node_modules/mine.txt': 'not the folder that was checked' });
+    return { ok: true };
+  };
+  const rename = async (from, to) => {
+    if (from !== folder) throw failure('EPERM');
+    return fs.promises.rename(from, to);
+  };
+  const result = await cleaner({ verify, fsys: fakeFs({ rename }) }).clean(item);
+  assert.equal(result.ok, false);
+  assert.match(result.message, /changed while it was checked/);
+  assert.ok(result.message.includes(hiddenFor(folder)), result.message);
+  assert.ok(fs.existsSync(path.join(hiddenFor(folder), 'mine.txt')));
+});
+
 test('a deletion that fails halfway says what is left and where', async (t) => {
   const { folder, item } = project(t);
   const unlink = async (file) => {

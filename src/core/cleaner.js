@@ -170,9 +170,22 @@ function createCleaner({ verify, measure, trash, platform = process.platform, fs
         : `Could not set ${item.name} aside, so nothing was deleted: ${err.message}` };
     }
     // The folder that was checked must be the one that moved.
-    if (sameFolder(before, await lookAt(hidden))) return { hidden };
-    if (!(await exists(item.path))) await fsp.rename(hidden, item.path);
-    return { problem: `${item.name} changed while it was checked. Nothing was deleted.` };
+    if (sameFolder(before, await lookAt(hidden).catch(() => null))) return { hidden };
+    const now = await putBack(item.path, hidden);
+    return { problem: `${item.name} changed while it was checked. Nothing was deleted.${now === item.path ? '' : ` It is now in ${now}`}` };
+  }
+
+  // Nobody checked this folder, so it must not keep the name of a leftover: the next scan would
+  // offer it for deletion. Returns where it ended up.
+  async function putBack(original, hidden) {
+    for (const target of [original, `${original}.kept-by-disk-cleaner`]) {
+      try {
+        if (await exists(target)) continue;
+        await retried(() => fsp.rename(hidden, target));
+        return target;
+      } catch { /* try the next name */ }
+    }
+    return hidden;
   }
 
   async function reportLeft(item, hidden, failed) {
