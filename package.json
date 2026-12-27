@@ -1,0 +1,71 @@
+{
+  "name": "disk-cleaner",
+  "productName": "disk-cleaner",
+  "version": "1.0.0",
+  "description": "Finds old node_modules, build folders and caches, and shows how much space each would free.",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "demo": "electron . --demo",
+    "test": "node --test \"tests/**/*.test.js\"",
+    "icons": "electron scripts/render-icons.js",
+    "dist": "electron-builder --publish never"
+  },
+  "license": "MIT",
+  "private": true,
+  "author": "Driftedbucket",
+  "repository": "github:Driftedbucket/disk-cleaner",
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.diskcleaner.app",
+    "productName": "disk-cleaner",
+    "artifactName": "disk-cleaner-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**",
+      "assets/*.png",
+      "assets/*.ico",
+      "assets/*.svg",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "shortcutName": "disk-cleaner"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon-512.png",
+      "category": "public.app-category.developer-tools",
+      "identity": "-"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "icon": "assets/icon-512.png",
+      "category": "Development",
+      "synopsis": "Find old node_modules, build folders and caches"
+    }
+  }
+}
