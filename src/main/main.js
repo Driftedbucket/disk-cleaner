@@ -136,7 +136,7 @@ function createWindow() {
     minWidth: 720,
     minHeight: 520,
     title: 'disk-cleaner',
-    backgroundColor: '#14171c',
+    backgroundColor: '#171425',
     icon: ICON,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
