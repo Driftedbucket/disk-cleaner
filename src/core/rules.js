@@ -86,6 +86,8 @@ const DOTNET_OUTPUT = /^(Debug|Release|x64|x86|ARM64|AnyCPU)$/;
 const DOTNET_OBJ = either(has('project.assets.json'), some(/\.(nuget\.(g\.props|g\.targets|dgspec\.json))$/), some(DOTNET_OUTPUT));
 const REQUIREMENTS = /^requirements.*\.txt$/;
 const PYTHON_DEPS = either(some(REQUIREMENTS), has('pyproject.toml', 'Pipfile'));
+// Some people keep the project itself inside its environment, so nothing else may lie there.
+const VENV = /^(pyvenv\.cfg|bin|include|lib|lib64|libexec|scripts|share|etc|man|doc|\.gitignore|\.lock|CACHEDIR\.TAG|pip-selfcheck\.json)$/i;
 const PACKAGE = has('package.json');
 const TAGGED = has('CACHEDIR.TAG'); // the standard mark of a folder that is only a cache
 
@@ -185,7 +187,7 @@ const RULES = [
 
   {
     id: 'python-venv', kind: 'dependencies', names: ['.venv', 'venv', 'env'], tool: 'pip', beside: PYTHON_DEPS,
-    inside: has('pyvenv.cfg'),
+    inside: (list) => list.includes('pyvenv.cfg') && list.every((name) => VENV.test(name)),
     restore: async ({ name, beside }) => {
       if (beside.includes('uv.lock')) return { tool: 'uv', restore: { how: 'uv sync', download: true } };
       if (beside.includes('poetry.lock')) return { tool: 'Poetry', restore: { how: 'poetry install', download: true } };
