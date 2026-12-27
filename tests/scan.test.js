@@ -60,6 +60,28 @@ test('warns when git cannot vouch for a folder', async (t) => {
   assert.match((await cautions()).dist, /does not ignore/);
 });
 
+test('warns about a database, settings or uploads inside an ignored build folder', async (t) => {
+  const kept = {
+    db: ['a.csproj', 'obj/project.assets.json', 'bin/Debug/net8.0/shop.db'],
+    dotenv: ['package.json', 'dist/index.js', 'dist/server/.env.production'],
+    uploads: ['package.json', 'dist/index.js', 'dist/uploads/photo.jpg'],
+    plain: ['package.json', 'dist/index.js', 'dist/x/.env.example', 'dist/x/Thumbs.db', 'dist/node_modules/y/test.db'],
+  };
+  const base = makeTree(t, ['home/', ...Object.entries(kept).flatMap(([dir, files]) => files.map((f) => `code/${dir}/${f}`))]);
+  makeRepo(path.join(base, 'code'), { ignore: ['bin/', 'obj/', 'dist/'] });
+  const setup = options(base);
+  const items = (await scan(setup)).filter((i) => ['bin', 'dist'].includes(i.name));
+  const cautions = Object.fromEntries(items.map((i) => [path.basename(path.dirname(i.path)), i.caution]));
+  assert.match(cautions.db, /database or an \.env/);
+  assert.match(cautions.dotenv, /database or an \.env/);
+  assert.match(cautions.uploads, /uploads/);
+  assert.equal(cautions.plain, null);
+  for (const item of items) {
+    assert.deepEqual(await verifyItem(item, setup), { ok: true });
+    if (item.caution) assert.equal((await verifyItem({ ...item, caution: null }, setup)).ok, false, 'not without the warning');
+  }
+});
+
 test('lists Python caches only when they are worth a row', async (t) => {
   const base = makeTree(t, ['code/a/a.py', 'code/a/__pycache__/a.pyc', 'code/b/b.py', 'code/b/__pycache__/b.pyc', 'home/']);
   fs.writeFileSync(path.join(base, 'code/b/__pycache__/b.pyc'), Buffer.alloc(2 << 20, 1));

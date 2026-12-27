@@ -49,17 +49,18 @@ async function check({ path: full, rule, caution: shown = null }, {
   const match = await matchRule({ parent, name, beside: await look(parent) || [], root, look });
   if (match?.rule !== rule) return no('The project no longer shows that this folder can be rebuilt.');
 
-  const { hasRepo, hasMount, unreadable } = await survey(full);
+  const inside = await survey(full);
+  const { hasRepo, hasMount, unreadable } = inside;
   if (hasRepo) return no('There is a git repo inside.');
   if (hasMount) return no('Another disk or folder is mounted inside.');
   if (unreadable) return no('Some folders inside could not be read, so they could not be checked.');
 
-  return askGit(match);
+  return askGit(match, inside);
 
-  async function askGit(found) {
+  async function askGit(found, surveyed) {
     const answer = (await git.classify([full])).get(full);
     if (answer.tracked) return no('Git tracks files in here.');
-    const caution = cautionFor(found, answer);
+    const caution = cautionFor(found, answer, surveyed);
     if (caution && caution !== shown) return no(`${caution} The list did not say so yet: scan again first.`);
     return { ok: true };
   }

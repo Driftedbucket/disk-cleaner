@@ -89,7 +89,8 @@ await measure(folder, { signal })                        // -> { bytes, files, h
 ```
 
 The walk stops at a matched folder and does not look inside it. It also skips `.git`, and in the
-home folder `AppData` and `Library`. A build folder outside git gets a `caution`. A git that is missing
+home folder `AppData` and `Library`. A build folder outside git gets a `caution`, and so does one that
+holds a database or an `.env` file at any depth. A git that is missing
 or fails counts as "not known", never as "not tracked": the item gets a `caution`.
 Git runs through `execFile`, never a shell, with `-c core.fsmonitor=false`,
 `GIT_OPTIONAL_LOCKS=0` and no inherited `GIT_DIR`-style variables.

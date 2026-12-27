@@ -67,7 +67,9 @@ async function restoreBuild(place) {
   }
   const manager = (await packageManager(place)).tool;
   const bundler = BUNDLERS.find(([, pattern]) => some(pattern)(place.beside));
-  return { tool: bundler ? bundler[0] : manager, restore: { how: `${manager} run build`, download: false } };
+  // A server run from its own output often stores uploads there. A source folder of that name ends up here too.
+  const caution = some(/^uploads?$/i)(inside) ? 'Has an uploads folder, so check that it holds no files people sent.' : null;
+  return { tool: bundler ? bundler[0] : manager, restore: { how: `${manager} run build`, download: false }, caution };
 }
 
 // `dist`, `build` and `out` are also names people give to folders of their own, so the contents must
