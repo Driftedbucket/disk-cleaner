@@ -23,6 +23,9 @@
 - **Age is a good guess.** The search through a project's files is bounded in depth and count, so a very deep edit can be missed. A checkout or a sync that touches files makes a project look recently used.
 - **Shared stores are counted folder by folder.** If the pnpm store and every project linked to it are deleted together, more comes back than the list said, because each one alone frees nothing for a shared file.
 - **A folder can change between the check and the rename.** The gap is short, but it is not zero.
+- **A leftover is known by its name.** Any folder called `.disk-cleaner-` and twelve hex digits is listed as one.
+- **Linux bind mounts from the same disk look like ordinary folders.** One inside a listed folder would be emptied with it.
+- **Only git is checked.** Folders tracked by Mercurial or Subversion are not recognised as such.
 - **Cleaning a cache slows the next install**, and rebuilding what is marked as a download needs the network.
 - **The disk figure covers one drive**, the one holding the home folder. Code folders on another drive free space there.
 - **The window has only been used on Windows.** On macOS and Linux the scanner and cleaner are covered by the CI tests, not by daily use.
