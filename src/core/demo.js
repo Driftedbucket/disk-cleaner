@@ -41,8 +41,8 @@ const PROJECTS = [
   ['task-crud', 'projects', 'vendor', 187, 9_480, 163],
   ['task-crud', 'projects', 'node_modules', 226, 13_050, 163],
   ['android-notes', 'code', 'build', 820, 6_110, 88, { busy: true }],
-  ['thesis-scripts', 'Documents', '.venv', 610, 12_400, 34],
-  ['thesis-scripts', 'Documents', '__pycache__', 6, 88, 34],
+  ['thesis-scripts', 'OneDrive\\Documents', '.venv', 610, 12_400, 34],
+  ['thesis-scripts', 'OneDrive\\Documents', '__pycache__', 6, 88, 34],
   ['mini-compiler', 'code', 'target', 122, 903, 5],
   ['mini-compiler', 'code', 'coverage', 9, 310, 5],
   ['hackathon-2024', 'projects', 'node_modules', 958, 51_730, 733],
@@ -110,6 +110,7 @@ function createDemoWorld({ now = Date.now, pace = 1 } = {}) {
   return {
     home: HOME,
     platform: 'win32',
+    roots: ['code', 'projects', 'source\\repos', 'OneDrive\\Documents'].map((folder) => `${HOME}\\${folder}`),
     disk: () => ({ free, total }),
 
     async scan({ ignore = [], oldDays = 30, signal, onItem = () => {}, onProgress = () => {} } = {}) {

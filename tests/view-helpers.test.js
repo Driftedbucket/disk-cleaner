@@ -25,7 +25,8 @@ test('sizes read in at most three figures or one decimal', () => {
   assert.equal(view.bytes(412 * 1024 ** 2), '412 MB');
   assert.equal(view.bytes(2.25 * 1024 ** 2), '2.3 MB');
   assert.equal(view.bytes(476 * GB), '476 GB');
-  assert.equal(view.bytes(GB - 1), '1 GB', 'never "1024 MB"');
+  assert.equal(view.bytes(GB - 1), '1 GB');
+  assert.equal(view.bytes(1010 * 1024 ** 2), '1 GB', 'never "1010 MB"');
 });
 
 test('ages read naturally', () => {
@@ -101,6 +102,13 @@ test('the plan names cautions and downloads', () => {
   assert.deepEqual(plan.downloads.map((i) => i.id), ['a']);
 });
 
+test('the plan names what OneDrive would delete online too', () => {
+  const at = (id, path) => item(id, { path });
+  const plan = view.cleanPlan([at('a', 'C:\\Users\\you\\OneDrive\\code\\a\\dist'), at('b', 'C:\\Users\\you\\OneDrive - Acme Ltd\\b\\dist'),
+    at('c', 'C:\\Users\\you\\code\\OneDriveClient\\dist'), at('d', '/home/you/OneDrive/d/dist')]);
+  assert.deepEqual(plan.synced.map((i) => i.id), ['a', 'b', 'd']);
+});
+
 test('failures are grouped by reason', () => {
   const items = [item('a'), item('b'), item('c')];
   const out = view.failures([{ id: 'a', ok: true }, { id: 'b', ok: false, message: 'In use.' }, { id: 'c', ok: false, message: 'In use.' }, { id: 'q', ok: false }], items);
@@ -111,8 +119,8 @@ test('failures are grouped by reason', () => {
 });
 
 test('the summary line says what is found, and what is being done', () => {
-  assert.equal(view.summaryLine(state([item('a'), item('b', { old: false })])), 'Could free 2 GB, 1 GB of it untouched for 30 days or more');
-  assert.equal(view.summaryLine(state([item('a')])), 'Could free 1 GB, all of it untouched for 30 days or more');
+  assert.equal(view.summaryLine(state([item('a'), item('b', { old: false })])), 'Could free 2 GB, 1 GB of it untouched for 30+ days');
+  assert.equal(view.summaryLine(state([item('a')])), 'Could free 1 GB, all of it untouched for 30+ days');
   assert.equal(view.summaryLine(state([item('a', { old: false })])), 'Could free 1 GB, all of it used in the last 30 days');
   assert.equal(view.summaryLine(state([])), 'Nothing to clear out');
   assert.equal(view.summaryLine(state([], { scanning: true })), 'Looking for old folders');
