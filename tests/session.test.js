@@ -164,6 +164,15 @@ test('carries on when the free space cannot be read', async (t) => {
   assert.deepEqual([session.state().disk, session.state().items.length], [null, 1]);
 });
 
+test('the free space follows every folder cleaned', async (t) => {
+  let free = 0;
+  const { session, a } = setup(t, { disk: async () => ({ free: ++free, total: 9 }) });
+  await session.scan();
+  const before = session.state().disk.free;
+  await session.clean([a.id]);
+  assert.ok(session.state().disk.free > before);
+});
+
 test('reads the free space of a real disk', async (t) => {
   const { free, total } = await diskSpace(tempDir(t));
   assert.ok(free > 0 && total >= free);

@@ -72,11 +72,11 @@ function createSession({ settings, engine, home, disk = () => diskSpace(home), o
         const result = await engine.clean(item, { toTrash, roots, ignore, home });
         store.finishItem(item.id, result);
         results.push({ id: item.id, ok: result.ok, message: result.message, freed: result.freed });
+        await refreshDisk();
       }
     } finally {
       if (batch.items.length) store.endClean();
     }
-    await refreshDisk();
     if (scanAfterClean) {
       scanAfterClean = false;
       scan();
