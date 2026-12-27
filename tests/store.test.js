@@ -162,6 +162,16 @@ test('cleaned items leave the list and count as freed', (t) => {
   assert.equal(store.latest().freed, 100);
 });
 
+test('space freed counts even when the root was removed meanwhile', (t) => {
+  const { store } = setup(t);
+  const a = item('a');
+  scanned(store, a);
+  store.beginClean([a.id]);
+  store.dropInside(base);
+  store.finishItem(a.id, { ok: true, message: 'Deleted.', freed: 100 });
+  assert.deepEqual([store.latest().freed, store.latest().items], [100, []]);
+});
+
 test('a failed clean goes back to ready with the message, and forgets it when tried again', (t) => {
   const { store } = setup(t);
   const a = item('a');

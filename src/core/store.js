@@ -144,9 +144,9 @@ function createStore({ getSettings, onUpdate = () => {}, throttleMs = 200, now =
   }
 
   function finishItem(id, result) {
+    freed += result.freed || 0;
     const item = items.get(id);
     if (!item) return;
-    freed += result.freed || 0;
     if (result.ok || result.gone || result.left) items.delete(id);
     else items.set(id, { ...item, status: 'ready', error: result.message });
     if (result.left) {
