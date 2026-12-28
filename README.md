@@ -31,8 +31,8 @@ npm run dist     # installer for your system, in dist/
 
 ## Install
 
-There is no release yet. Once one is published, the installers will be on the
-[releases page](https://github.com/Driftedbucket/disk-cleaner/releases):
+Download the installer for your system from the
+[latest release](https://github.com/Driftedbucket/disk-cleaner/releases/latest):
 
 | System | File | First start |
 |---|---|---|
